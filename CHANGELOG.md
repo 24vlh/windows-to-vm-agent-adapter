@@ -7,6 +7,17 @@
 - An update takes seconds, also while sessions of your agents are open. In 1.0.0 one open session made it two minutes longer, and Windows then wanted a restart. Open sessions keep the tools from before until they end.
 - The same holds for a repair.
 
+**How it was tested**
+
+- On GitHub, for exactly this source: all checks on Windows and Linux. A new one updates the program while two sessions use it.
+- This exact file in a real VM, with up to three sessions open: update from 1.0.0, two repairs and the removal took less than 2 seconds each, and every session went on. Also once through the pages of the setup.
+- This exact file on a PC with Windows 11, an antivirus from another maker and a real agent session open: the update took 6.5 seconds instead of 119, the repair 4.2. The connected VM stayed connected.
+
+**What to know**
+
+- To get the new tools, start a new session of your agent after the update.
+- Everything under 1.0.0 still holds, except that you no longer need to close the sessions of your agents first.
+
 ## 1.0.0
 
 The first release.
