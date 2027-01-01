@@ -24,7 +24,7 @@ An agent that tests on your own desktop takes over your mouse, opens windows ove
 
 ## Get it
 
-Version 1.0.0 is the first release.
+Version 1.0.1 is out. The [changelog](CHANGELOG.md) says what is new.
 
 1. Download **[WindowsToVmAgentAdapter.msi](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest/download/WindowsToVmAgentAdapter.msi)** and double-click it.
 2. The file has no paid certificate, so Windows does not know it and asks. Choose **More info**, then **Run anyway**. To see first that the download is right, open PowerShell in your download folder, run `Get-FileHash WindowsToVmAgentAdapter.msi` and compare the answer with `SHA256SUMS.txt` of the [same release](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest). Capital and small letters mean the same.

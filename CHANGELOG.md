@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+**What is new**
+
+- An update takes seconds, also while sessions of your agents are open. In 1.0.0 one open session made it two minutes longer, and Windows then wanted a restart. Open sessions keep the tools from before until they end.
+- The same holds for a repair.
+
 ## 1.0.0
 
 The first release.

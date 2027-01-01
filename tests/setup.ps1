@@ -96,29 +96,53 @@ try {
         [void](Call $summary 'Persist'); [void](Call $copy 'Commit')
         $view = $summary = $copy = $writer = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()
     }
-    function Install-Copy([string] $Case, [string] $Step, [bool] $Before) {
+    function Install-Copy([string] $Case, [string] $Step, [bool] $Before, [bool] $Open) {
         $folder = [IO.Directory]::CreateDirectory((Join-Path $private $Case)).FullName; $place = Join-Path $folder 'place'
         # A second download has such a name.
         $copy = Join-Path $folder 'WindowsToVmAgentAdapter (1).msi'; $kept = Join-Path $place 'Setup\WindowsToVmAgentAdapter (1).msi'
         Copy-Item -LiteralPath $package $copy
         Edit-Copy $copy (@($far | ForEach-Object { "DELETE FROM InstallExecuteSequence WHERE Action='$_'" }) + "UPDATE CustomAction SET Target='$Step' WHERE Action='Own'" + "UPDATE Shortcut SET Directory_='HOME'" + $anywhere + "DELETE FROM Property WHERE Property='ALLUSERS'" + "UPDATE Property SET Value='$code' WHERE Property='ProductCode'")
         if ($Before) { [void][IO.Directory]::CreateDirectory((Split-Path $kept)); foreach ($old in $kept, (Join-Path $place 'cvm.exe')) { [IO.File]::WriteAllText($old, 'the version before') } }
+        $session = $answer = $null
+        try {
+        if ($Open) {
+            # An agent session from before this update, and one from an earlier update.
+            foreach ($old in 'cvm.exe', 'cvm.before-0.9.0.exe') { Copy-Item -LiteralPath (Join-Path $Build 'cvm.exe') (Join-Path $place $old) }
+            $session = @(foreach ($old in 'cvm.exe', 'cvm.before-0.9.0.exe') {
+                $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $place $old), 'tools')
+                $start.UseShellExecute = $false; $start.CreateNoWindow = $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
+                [Diagnostics.Process]::Start($start)
+            })
+            foreach ($one in $session) { [void](Ask-Session $one) }
+        }
         # Windows carries out one installation at a time and says 1618 to the next.
         for ($turn = 0; $turn -lt 60; $turn++) {
             $run = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList "/i `"$copy`" /qn HOME=`"$place`" /l*v! `"$folder\log.txt`"" -PassThru -Wait
             if ($run.ExitCode -ne 1618) { break }
             Start-Sleep -Seconds 1
         }
+        if ($Open) { $answer = @($session | ForEach-Object { Ask-Session $_ }) }
+        } finally { foreach ($one in $session) { if ($one) { if (-not $one.HasExited) { $one.Kill(); $one.WaitForExit() }; $one.Dispose() } } }
         $there = @(Get-ChildItem -LiteralPath $place -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
         $why = @(Get-Content -LiteralPath "$folder\log.txt" | Where-Object { $_ -match 'Error \d{4}\.|Return value 3' } | Select-Object -First 2) -join ' '
-        @{ Exit = $run.ExitCode; There = $there -join ','; Kept = (Test-Path -LiteralPath $kept) -and (Get-FileHash -LiteralPath $kept).Hash -eq (Get-FileHash -LiteralPath $copy).Hash; Why = $why
+        $searched = [bool]@(Get-Content -LiteralPath "$folder\log.txt" | Where-Object { $_ -match 'being held in use' }).Count
+        @{ Answer = $answer; Searched = $searched; Exit = $run.ExitCode; There = $there -join ','; Kept = (Test-Path -LiteralPath $kept) -and (Get-FileHash -LiteralPath $kept).Hash -eq (Get-FileHash -LiteralPath $copy).Hash; Why = $why
             Old = (Test-Path -LiteralPath $kept) -and [IO.File]::ReadAllText($kept) -ceq 'the version before' -and [IO.File]::ReadAllText((Join-Path $place 'cvm.exe')) -ceq 'the version before' }
+    }
+    function Ask-Session($Session) {
+        $Session.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"ping"}'); $Session.StandardInput.Flush()
+        $line = $Session.StandardOutput.ReadLineAsync()
+        $line.Wait(20000) -and $line.Result -match '"id":1,"result"'
     }
     $all = 'cvm.exe,Windows to VM Agent Adapter.lnk,WindowsToVmAgentAdapter (1).msi,WindowsToVmAgentAdapter.exe'
     $done = Install-Copy 'first' 'version' $false
     Assert ($done.Exit -eq 0 -and $done.There -ceq $all -and $done.Kept) "Windows installs the programs with their shortcut and keeps the package for a repair ($($done.Exit) $($done.Why))"
+    $aside = "cvm.before-$($property.ProductVersion).exe"
     $done = Install-Copy 'second' 'version' $true
-    Assert ($done.Exit -eq 0 -and $done.There -ceq $all -and $done.Kept -and -not $done.Old) "the new package takes the place of the one before ($($done.Exit) $($done.Why))"
+    Assert ($done.Exit -eq 0 -and $done.There -ceq "$aside,$all" -and $done.Kept -and -not $done.Old) "the new package takes the place of the one before ($($done.Exit) $($done.Why))"
+    $done = Install-Copy 'open' 'version' $true $true
+    Assert ($done.Exit -eq 0 -and $done.There -ceq "$aside,$all" -and $done.Answer.Count -eq 2 -and $done.Answer -notcontains $false) "agent sessions that are open go on through an update ($($done.Exit) $($done.There) $($done.Answer))"
+    Assert (-not $done.Searched) 'and Windows does not search the whole PC for them'
     $done = Install-Copy 'broken' 'rights' $false
     Assert ($done.Exit -eq 1603 -and $done.There -ceq '') "when a step fails, nothing stays ($($done.Exit) $($done.There))"
     $done = Install-Copy 'back' 'rights' $true

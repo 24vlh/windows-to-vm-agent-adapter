@@ -295,9 +295,8 @@ namespace WindowsToVm
                 "ALLUSERS", "1", "ARPPRODUCTICON", "Adapter.ico", "SecureCustomProperties", "NEWER;OLDER", "DefaultUIFont", "Body", "ErrorDialog", "Problem",
                 // A file of the same version is written again, because it can be damaged.
                 "REINSTALLMODE", "emus",
-                // An open agent session keeps its tools until it ends. Windows renames that
-                // file, puts the new one in its place and deletes the old one later. So Windows may
-                // only look who uses a file and ends nothing. "Disable" brings back an older look,
+                // An open agent session keeps its tools until it ends. So Windows may only look who
+                // uses a file and ends nothing. "Disable" brings back an older look,
                 // which took 74 seconds on a PC in use instead of one.
                 "MSIRESTARTMANAGERCONTROL", "DisableShutdown", "REBOOT", "ReallySuppress", "MsiLogging", "voicewarmup", "DOING", "Working" }.Pairs())
                 Add("Property", one.Key, one.Value);
@@ -326,9 +325,14 @@ namespace WindowsToVm
             // it into the program folder, looks there, and removes it with the program.
             Table("MoveFile", 1, "FileKey s72", "Component_ s72", "SourceName L255", "DestName L255", "SourceFolder S72", "DestFolder s72", "Options i2");
             Add("MoveFile", "Keep", "Window", null, null, "PACKAGE", "KEPT", 0);
+            // An open agent session keeps running the program from before. Windows would look
+            // through the whole PC for it, which took two minutes, and then want a restart. So
+            // it first gives that file another name. The next update, repair or removal deletes it.
+            Add("MoveFile", "Aside", "Program", "cvm.exe", "cvm.before-" + number + ".exe", "HOME", "HOME", 1);
             Table("RemoveFile", 1, "FileKey s72", "Component_ s72", "FileName L255", "DirProperty s72", "InstallMode i2");
             Add("RemoveFile", "Kept", "Window", "*.msi", "KEPT", 2);
             Add("RemoveFile", "KeptFolder", "Window", null, "KEPT", 2);
+            Add("RemoveFile", "Aside", "Program", "cvm.before-*.exe", "HOME", 3);
 
             Table("Icon", 1, "Name s72", "Data v0");
             Add("Icon", "Adapter.ico", new FileInfo(icon));
@@ -355,6 +359,7 @@ namespace WindowsToVm
             Add("CustomAction", "Take", installed + later + system, "Program", "rights take", null);
             Add("CustomAction", "GiveBack", installed + later + system + back, "Program", "rights give [UserSID]", null);
             Add("CustomAction", "LeaveLinux", installed + later + free, "Window", "--leave-linux [UILevel]", null);
+            // A repair gets none, because it runs from the package that is already kept.
             // Windows Installer puts a backslash behind every path that it copies from, and then misses its
             // own package. So it gets a value of ours and keeps its own.
             Add("CustomAction", "Package", 51, "PACKAGE", "[OriginalDatabase]", null);
@@ -386,13 +391,13 @@ namespace WindowsToVm
             // 2 and 3 are the ways in which Windows can start Hyper-V.
             const string able = "HYPERV=\"#2\" OR HYPERV=\"#3\"";
             Sequence("InstallUISequence", "Failed", null, -3, "Stopped", "NOT LEFT", -2, "Done", "NOT (DID=\"remove\")", -1, "FindRelatedProducts", null, 25, "AppSearch", null, 50, "LaunchConditions", null, 100, "ValidateProductID", null, 700,
-                "Package", null, 790, "CostInitialize", null, 800, "FileCost", null, 900, "CostFinalize", null, 1000, "Install", fresh, 1210, "Update", "NOT Installed AND OLDER", 1220, "There", "Installed AND NOT RESUME AND NOT Preselected", 1230,
+                "Package", "NOT Installed", 790, "CostInitialize", null, 800, "FileCost", null, 900, "CostFinalize", null, 1000, "Install", fresh, 1210, "Update", "NOT Installed AND OLDER", 1220, "There", "Installed AND NOT RESUME AND NOT Preselected", 1230,
                 "Progress", null, 1280, "ExecuteAction", null, 1300, "Gone", "DID=\"remove\"", 1310);
-            Sequence("InstallExecuteSequence", "FindRelatedProducts", null, 25, "AppSearch", null, 50, "LaunchConditions", null, 100, "ValidateProductID", null, 700, "Package", null, 790, "CostInitialize", null, 800, "FileCost", null, 900, "CostFinalize", null, 1000, "Sources", "NOT Installed", 1010,
+            Sequence("InstallExecuteSequence", "FindRelatedProducts", null, 25, "AppSearch", null, 50, "LaunchConditions", null, 100, "ValidateProductID", null, 700, "Package", "NOT Installed", 790, "CostInitialize", null, 800, "FileCost", null, 900, "CostFinalize", null, 1000, "Sources", "NOT Installed", 1010,
                 "InstallValidate", null, 1400, "InstallInitialize", null, 1500, "ProcessComponents", null, 1600, "UnpublishFeatures", null, 1800, "StopServices", null, 1900, "LeaveLinux", gone, 1950, "DeleteServices", null, 2000,
                 "RemoveShortcuts", null, 3200,
                 // The saved passwords go last, because nothing brings them back.
-                "GiveBack", gone, 3390, "Take", gone, 3400, "RemoveFiles", null, 3500, "RemoveFolders", null, 3600, "CreateFolders", null, 3700, "MoveFiles", "NOT Installed", 3800, "InstallFiles", null, 4000, "CreateShortcuts", null, 4500,
+                "GiveBack", gone, 3390, "Take", gone, 3400, "RemoveFiles", null, 3500, "RemoveFolders", null, 3600, "CreateFolders", null, 3700, "MoveFiles", null, 3800, "InstallFiles", null, 4000, "CreateShortcuts", null, 4500,
                 "InstallServices", null, 5800, "Undo", fresh, 5840, "Own", fresh, 5850, "Give", stays, 5860, "StartServices", able, 5900, "RegisterUser", null, 6000, "RegisterProduct", null, 6100, "PublishFeatures", null, 6300, "PublishProduct", null, 6400,
                 // The new version comes first and the one before goes last, so the service stays registered.
                 "InstallExecute", null, 6500, "RemoveExistingProducts", null, 6550, "InstallFinalize", null, 6600);
