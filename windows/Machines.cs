@@ -150,7 +150,7 @@ namespace WindowsToVm
                     : Reply.Failure("ambiguous_vm", "Two connected VMs have the name \"" + name + "\". Ask the user to rename one of them in Hyper-V Manager, then open Windows to VM Agent Adapter.");
                 return null;
             }
-            bool begins = action == "acquire" || action == "wait" || action == "status";
+            bool begins = action == "acquire" || action == "wait" || action == "stay" || action == "status";
             if (begins || held.Count != 0)
             {
                 // A second acquire without a name is not a wish for a second VM.

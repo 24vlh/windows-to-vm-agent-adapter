@@ -37,13 +37,13 @@ public static class WireFixture {
 '@
 Add-Type -TypeDefinition ($code + $fixture)
 $owner = [guid]::NewGuid().ToString()
-foreach ($item in @("3|restore|$owner||||1|0|","3|restore-wsl|$owner||||1|0|","3|push|$owner||input.zip||0|21|","3|desktop-check|$owner||||0|0|","3|status|||||0|0|","3|list|||||0|0|","3|acquire|$owner|Codex|||0|0|Lab VM 2","3|acquire|$owner|Codex|||1|0|Lab VM 2","3|status|||||0|0|Próba (2)","3|cancel|$owner|Claude Code|||0|0|","3|acquire|$owner|Codex|||0|0|","3|acquire|$owner|My Helper 2.0 (beta)|||0|0|")) {
+foreach ($item in @("3|restore|$owner||||1|0|","3|restore-wsl|$owner||||1|0|","3|push|$owner||input.zip||0|21|","3|desktop-check|$owner||||0|0|","3|status|||||0|0|","3|list|||||0|0|","3|acquire|$owner|Codex|||0|0|Lab VM 2","3|acquire|$owner|Codex|||1|0|Lab VM 2","3|status|||||0|0|Próba (2)","3|cancel|$owner|Claude Code|||0|0|","3|acquire|$owner|Codex|||0|0|","3|acquire|$owner|My Helper 2.0 (beta)|||0|0|","3|wait|$owner|Codex|||1|20000|","3|stay|$owner|Codex|||0|20000|")) {
     if (-not [WireFixture]::Accepts($item)) { throw "Rejected legal message" }
 }
 foreach ($item in @("3|setup|$owner||||0|0|","3|enroll|$owner||||0|0|","3|boot|$owner||||0|0|","3|update|$owner||||0|0|",
     "3|desktop-check|$owner||secret||0|0|","3|wizard|$owner||||0|0|","3|automatic|$owner||||0|0|","3|check|$owner||||0|0|",
     "3|inspect|$owner||||0|0|","3|removalCheck|$owner||||0|0|","3|remove|$owner||||0|0|","3|free|$owner||||0|0|","3|free-save|$owner||||0|0|","3|free-check|$owner||||0|0|",
-    "3|push-check|$owner||||0|0|","3|acquire|$owner|<b>|||0|0|","3|acquire|$owner| Codex|||0|0|",("3|acquire|$owner|" + "a" * 41 + "|||0|0|"),"2|acquire|$owner|Codex|||0|0","3|cancel|$owner||x.ps1||0|0|",
+    "3|push-check|$owner||||0|0|","3|wait|$owner||||0|20001|","3|stay|$owner||||1|0|","3|stay|||||0|0|","3|acquire|$owner|<b>|||0|0|","3|acquire|$owner| Codex|||0|0|",("3|acquire|$owner|" + "a" * 41 + "|||0|0|"),"2|acquire|$owner|Codex|||0|0","3|cancel|$owner||x.ps1||0|0|",
     "3|pull|$owner||..\x||0|0|","3|push|$owner||input||0|1073741825|","3|exec|$owner||bad.ps1||0|0|",
     "3|acquire|||||0|0|","3|restore|$owner||||1|0|a|override","3|list|||||0|0|Lab VM","3|acquire|$owner||||0|0|a`nb",("3|acquire|$owner||||0|0|" + "a" * 101))) {
     if ([WireFixture]::Accepts($item)) { throw 'Unexpectedly accepted a forbidden operation' }

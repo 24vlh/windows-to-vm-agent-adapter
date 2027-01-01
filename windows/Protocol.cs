@@ -23,16 +23,19 @@ namespace WindowsToVm
         // Every agent says its own name. A plain terminal has none.
         internal static readonly Regex Names = new Regex(@"\A([\p{L}\p{N}][\p{L}\p{M}\p{N} ._()+&'-]{0,39})?\z", RegexOptions.CultureInvariant);
         static readonly string[] Actions = { "list", "status", "acquire", "restore", "restore-wsl", "start", "restart", "shutdown",
-                                             "stop", "release", "reconcile", "push", "pull", "exec", "desktop", "screenshot", "desktop-check", "cancel",
-                                             "wait", "waiting" };
+                                             "stop", "release", "reconcile", "push", "pull", "exec", "desktop", "screenshot", "desktop-check", "cancel", "waiting" };
         // The longest time that one question may wait in the service. A client asks again.
         internal const int Patience = 20000;
+        // Only acquire -Wait and the native tools send these two. wait takes a place in line. stay
+        // asks again and only keeps it, so that a session that gave up its place between two
+        // questions does not get a new one.
+        internal bool Waits { get { return Action == "wait" || Action == "stay"; } }
 
         public void Validate()
         {
             Guid owner;
             // Only the native tools send "ui". Its request follows separately.
-            if (Array.IndexOf(Actions, Action) < 0 && Action != "ui")
+            if (Array.IndexOf(Actions, Action) < 0 && Action != "ui" && !Waits)
                 throw new RequestException("Unknown command. Use one of: " + String.Join(", ", Actions) + ".");
             if (((Action != "status" && Action != "list" && Action != "waiting") || Owner.Length != 0) &&
                 (!Guid.TryParseExact(Owner, "D", out owner) || owner == Guid.Empty || Owner.Length != 36))
@@ -61,9 +64,9 @@ namespace WindowsToVm
                     throw new RequestException(Action + " needs the script's SHA-256. Add -Sha256 with the value that push returned.");
             }
             else if (Hash.Length != 0) throw new RequestException(Action + " does not take -Sha256.");
-            // For wait this is its time in milliseconds.
-            if (Action == "wait" && (Size < 0 || Size > Patience)) throw new RequestException("One question waits for up to " + Patience / 1000 + " seconds.");
-            if (Size < 0 || Size > Wire.Limit || (Action != "push" && Action != "wait" && Size != 0)) throw new RequestException("The file is larger than 1 GB.");
+            // For these two it is their time in milliseconds.
+            if (Waits && (Size < 0 || Size > Patience)) throw new RequestException("One question waits for up to " + Patience / 1000 + " seconds.");
+            if (Size < 0 || Size > Wire.Limit || (Action != "push" && !Waits && Size != 0)) throw new RequestException("The file is larger than 1 GB.");
         }
 
         public string Header()

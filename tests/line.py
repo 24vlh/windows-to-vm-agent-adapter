@@ -329,10 +329,14 @@ def crowd(new, at):
     order = service.waiting()
     assert a("release", "-VM", "VM1")["ok"]
     assert done(running[order[0]])["ok"] and service.holder() == order[0]
-    for one in sessions:
-        one.start("release", "-VM", "VM1").communicate(timeout=60)
-    for owner in order[1:]:
-        assert done(running[owner])["code"] in ("left_line", "ok")
+    # Some of them pause between two questions just now. All give up at once, and it counts for them too.
+    left = [one for one in sessions if one.owner != order[0]]
+    for process in [one.start("release", "-VM", "VM1") for one in left]:
+        assert done(process)["result"]["gaveUpPlace"]
+    for one in left:
+        reply = done(running[one.owner])
+        assert reply["code"] == "left_line", reply
+    assert service.waiting() == [] and service.holder() == order[0]
     return (service,)
 
 

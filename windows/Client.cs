@@ -158,7 +158,7 @@ namespace WindowsToVm
         // the VM is its own, or after this time. A lost connection loses no place.
         internal static Reply Ask(Request request, long milliseconds, out string json)
         {
-            request.Action = "wait";
+            if (request.Action != "stay") request.Action = "wait";
             request.Size = Math.Max(0, Math.Min(Request.Patience, milliseconds));
             json = null;
             try { json = Exchange(request, Path.GetTempPath()); }
@@ -169,6 +169,8 @@ namespace WindowsToVm
             // The user agreed to what was in the VM at this moment. The next question is
             // about a later one, when somebody may have begun something else there.
             if (!reply.ok && reply.code != "service_busy") request.Discard = false;
+            // From now on it has a place. The service forgets it when the session gives it up.
+            if (reply.code == "busy") request.Action = "stay";
             return reply;
         }
 
@@ -235,7 +237,7 @@ namespace WindowsToVm
                 }
             }
             if (request.Action == "ui") throw new RequestException("Use the native tools for this.");
-            if (request.Action == "wait") throw new RequestException("Use acquire -Wait SECONDS.");
+            if (request.Waits) throw new RequestException("Use acquire -Wait SECONDS.");
             if (wait != 0 && request.Action != "acquire") throw new RequestException("-Wait is only for acquire.");
             request.Validate();
             if (wait != 0) return Queue(request, wait);

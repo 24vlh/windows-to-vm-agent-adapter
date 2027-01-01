@@ -124,7 +124,7 @@ namespace WindowsToVm
                 Wire.Send(pipe, request.Action == "status" ? Lines.With(said, machine, request.Owner) : said);
                 return;
             }
-            if (request.Action == "acquire" || request.Action == "wait")
+            if (request.Action == "acquire" || request.Waits)
             {
                 Wire.Send(pipe, Reserve(pipe, machine, turn, request));
                 return;
@@ -165,7 +165,7 @@ namespace WindowsToVm
                     Lines.Leave(turn, request.Owner);
                     if (!turn.Take(3000)) return Reply.Failure("service_busy", "Another command is running in " + machine.Name + ". This one was not started. Wait for it to finish. To stop a running script, use cancel.");
                     // To wait for a VM that the session has already is no mistake.
-                    if (request.Action == "wait") ask.Action = "status";
+                    if (request.Waits) ask.Action = "status";
                     try { return Engine.Write(machine, turn, ask); } finally { turn.Free(); }
                 }
                 // The user agreed to what is in the VM at that moment, and not to what
@@ -173,7 +173,7 @@ namespace WindowsToVm
                 if (machine.Owner.Length != 0) ask.Discard = false;
                 lock (turn)
                 {
-                    place = turn.Line.Ask(request.Owner, request.Agent, first);
+                    place = turn.Line.Ask(request.Owner, request.Agent, first && request.Action != "stay");
                     if (place == null) return Reply.Failure("left_line", "This session gave up its place in line for " + machine.Name + ". Nothing was reserved.");
                     number = turn.Line.Number(request.Owner);
                     if (number == 1 && machine.Owner.Length == 0 && !turn.Writing) turn.Writing = took = true;
@@ -200,7 +200,7 @@ namespace WindowsToVm
                     lock (turn) changes = turn.Changes;
                 }
                 // The command that just ends there can be the release before this one.
-                long left = (request.Action == "wait" ? request.Size : number == 1 && machine.Owner.Length == 0 && !took ? 3000 : 0) - watch.ElapsedMilliseconds;
+                long left = (request.Waits ? request.Size : number == 1 && machine.Owner.Length == 0 && !took ? 3000 : 0) - watch.ElapsedMilliseconds;
                 if (left <= 0 || stopping.WaitOne(0)) return Lines.Busy(machine, turn, request.Owner);
                 if (Interlocked.Increment(ref waiting) > workers.Length / 2)
                 {
