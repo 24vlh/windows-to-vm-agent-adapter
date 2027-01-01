@@ -83,7 +83,7 @@ An agent without MCP can use the [command](Reference.md#the-cvm-command) `cvm` i
 ## Update
 
 1. **PC** Open **Windows to VM Agent Adapter** from the Start menu, choose **Details…** and then **Check for updates**. The page says whether a newer version is out. **Open its page** shows it in your browser. Nothing is downloaded by itself.
-2. **PC** Let your agents finish their tests. The update replaces the program that all VMs use, so it waits while an agent uses one. Close the window of the program.
+2. **PC** Let your agents finish their tests. The update replaces the program that all VMs use, so it waits while an agent uses one. Close the window of the program and, if you can, the sessions of your agents: an open one holds the program, and Windows then needs about two minutes longer.
 3. **PC** Download [WindowsToVmAgentAdapter.msi](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest/download/WindowsToVmAgentAdapter.msi) and double-click it. Windows shows **Windows protected your PC**. Choose **More info**, then **Run anyway**.
 4. **PC** Choose **Update**, then **Yes** when Windows asks. Wait until the window says that the new version **is installed**, and choose **Open**. The program then also updates the tools in your Linux. The VMs, their passwords and their clean states stay as they are.
 5. **Agent** Start a new session. Sessions that were already open keep the tools from before.

@@ -223,7 +223,7 @@ namespace WindowsToVmGuest
             text = Lines(text);
             int process;
             IntPtr layout = Native.GetKeyboardLayout(Native.GetWindowThreadProcessId(w.Handle, out process));
-            var field = Field();
+            var field = Ready(w);
             // Some fields correct a finished word a moment later, and can lose
             // letters typed in that moment. Type them word by word.
             bool corrects = field != null && field.Corrects;
@@ -335,6 +335,25 @@ namespace WindowsToVmGuest
         static bool Same(Item one, Item two)
         {
             return one != null && one.Type == two.Type && one.Id == two.Id && one.Box.IntersectsWith(two.Box);
+        }
+
+        // The windows that already had their time to get a field.
+        static readonly HashSet<IntPtr> opened = new HashSet<IntPtr>();
+
+        // A window can be there before the field that takes its text. Without the field nobody
+        // can see whether the text arrives, and letters can change on the way. An app that
+        // draws its fields itself never names one, so each window gets this time only once.
+        static Item Ready(Win w)
+        {
+            var field = Field();
+            if (!opened.Add(w.Handle)) return field;
+            var watch = Stopwatch.StartNew();
+            while ((field == null || field.Kind == "window" || field.Kind == "pane") && watch.ElapsedMilliseconds < 1500)
+            {
+                Thread.Sleep(20);
+                field = Field();
+            }
+            return field;
         }
 
         static Item Field()
