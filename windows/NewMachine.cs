@@ -48,7 +48,7 @@ namespace WindowsToVm
         }
 
         // Where new VMs lie, unless the user chooses another folder.
-        public static string Home(string profile) { return profile.Length == 0 ? "" : Path.Combine(Path.Combine(profile, "Downloads"), "Hyper-V-Machines"); }
+        public static string Home(string profile) { return profile.Length == 0 ? "" : Path.Combine(Path.Combine(profile, "Documents"), "Hyper-V-Machines"); }
 
         // The VM gets a folder with its name. A user who names that folder already means
         // the same place.

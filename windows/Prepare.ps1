@@ -491,7 +491,7 @@ function Get-PrepareParent([long] $Needed, [string] $Wanted) {
     $root = @($drives | Where-Object { $usual.StartsWith($_.RootDirectory.FullName, [StringComparison]::OrdinalIgnoreCase) })
     if ($root.Count) { return @{ Parent = $usual.TrimEnd('\'); Moved = '' } }
     return @{ Parent = [IO.Path]::Combine($drives[0].RootDirectory.FullName, 'Hyper-V-Machines')
-              Moved = "Drive $($usual.Substring(0, 2)) with your Downloads folder has less than $([Math]::Round($Needed / 1GB)) GB free, so this is a folder on another drive." }
+              Moved = "Drive $($usual.Substring(0, 2)) with your Documents folder has less than $([Math]::Round($Needed / 1GB)) GB free, so this is a folder on another drive." }
 }
 
 function Get-PrepareCores { [Environment]::ProcessorCount }

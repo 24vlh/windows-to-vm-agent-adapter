@@ -172,15 +172,15 @@ namespace WindowsToVm
             Page("Stop", "Stop now?", "Windows then puts everything back as it was.", modal | stay, new Press("Stop", "Stop", 0, "EndDialog", "Exit"), new Press("On", "Go on", 0, "EndDialog", "Return"));
 
             // The same last page has three texts. Only the one that fits is shown.
-            Page("Done", "[ProductName] is installed", "Open it now to choose or create a VM for your agents. Later you find it in the Start menu.\r\n\r\nYou no longer need this file.", modal,
+            Page("Done", "[ProductName] is installed", "Job done.", modal,
                 new Press("Open", "Open", 0, "DoAction", "Open", go[0], go[1]), new Press("Close", "Close", 0, go));
-            Variant("update", "Version [ProductVersion] is installed", "Your VMs are still connected. Open the program once, so that it also updates the tools in your Linux. Then start a new agent session.");
-            Variant("repair", "[ProductName] is repaired", "Open it to see your VMs.");
+            Variant("update", "Version [ProductVersion] is installed", "Job done. Open it once, so that your agents get the new tools too.");
+            Variant("repair", "[ProductName] is repaired", "Job done.");
             Add("ControlCondition", "Done", "Heading", "Hide", "DID");
             Add("ControlCondition", "Done", "Body", "Hide", "DID");
             // A page of its own, because Windows gives the keyboard to the first button, and here
             // nothing is left to open.
-            Page("Gone", "[ProductName] is uninstalled", "Your VMs are still in Hyper-V.", modal, new Press("Close", "Close", 0, go));
+            Page("Gone", "[ProductName] is uninstalled", "Job done.", modal, new Press("Close", "Close", 0, go));
             Page("Failed", "This did not finish", "Windows put everything back as it was. The log says at which step it stopped.", modal,
                 new Press("Log", "Open the log", 0, "DoAction", "OpenLog", stop[0], stop[1]), new Press("Close", "Close", 0, stop));
             Page("Stopped", "You stopped it", "Nothing was changed.", modal, new Press("Close", "Close", 0, stop));
@@ -378,7 +378,7 @@ namespace WindowsToVm
             Table("LaunchCondition", 1, "Condition s255", "Description l255");
             Add("LaunchCondition", "Installed OR (BUILD>=22000 AND PROCESSOR=\"AMD64\" AND MsiNTProductType=1)", "This PC cannot be used. The adapter needs a 64-bit PC with Windows 11.");
             Add("LaunchCondition", "Installed OR NOT (EDITION><\"Core\")", "Windows 11 Pro is needed. This PC has Windows 11 Home, which has no Hyper-V. Change it to Windows 11 Pro in Settings, then open this file again.");
-            Add("LaunchCondition", "Installed OR NOT NEWER", "A newer version is already installed. This file has the older version [ProductVersion]. You no longer need it.");
+            Add("LaunchCondition", "Installed OR NOT NEWER", "A newer version is already installed. This file has the older version [ProductVersion].");
 
             Pages();
 

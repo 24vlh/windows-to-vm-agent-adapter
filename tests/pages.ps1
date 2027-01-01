@@ -303,12 +303,12 @@ try {
 
     # The folders for the search of a Windows file travel in one word.
     $start = $image.GetType('WindowsToVm.Program', $true)
-    $machines = 'D:\me\Downloads\Hyper-V-Machines'
+    $machines = 'D:\me\Documents\Hyper-V-Machines'
     function New-Word([string] $Profile, $Named) { $start.GetMethod('From', $hidden).Invoke($null, @($Profile, $Named)) }
     $word = New-Word 'D:\me' '"E:\Windows files" '
     $told = { param($one) @($start.GetMethod('Told', $hidden).Invoke($null, @($one))) -join '|' }
     Assert ($word -cmatch '\A--from=[A-Za-z0-9_-]+\z' -and (& $told $word) -ceq "$machines|E:\Windows files|D:\me\Downloads|D:\me\Downloads\iso") "the approved window knows where the user who started it keeps files and wants new VMs ($(& $told $word))"
-    Assert ((& $told (New-Word "C:\Test $([char]0x0219)i" '\\server\share')) -ceq "C:\Test $([char]0x0219)i\Downloads\Hyper-V-Machines|C:\Test $([char]0x0219)i\Downloads|C:\Test $([char]0x0219)i\Downloads\iso" -and (& $told (New-Word '\\server\home' 'E:\iso')) -ceq '|E:\iso') 'any name arrives whole, and a server is neither asked nor used'
+    Assert ((& $told (New-Word "C:\Test $([char]0x0219)i" '\\server\share')) -ceq "C:\Test $([char]0x0219)i\Documents\Hyper-V-Machines|C:\Test $([char]0x0219)i\Downloads|C:\Test $([char]0x0219)i\Downloads\iso" -and (& $told (New-Word '\\server\home' 'E:\iso')) -ceq '|E:\iso') 'any name arrives whole, and a server is neither asked nor used'
     Assert ((& $told (New-Word 'D:\me' $null)) -ceq "$machines|D:\me\Downloads|D:\me\Downloads\iso" -and (& $told '--from=') -eq '' -and (& $told '--from=A') -eq '' -and (New-Word 'D:\a' ('x' * 9000)) -ceq '--from=') 'nothing, a damaged word and a far too long one do no harm'
 
     # ---- Before the approval ----
@@ -536,7 +536,7 @@ try {
     Press (Get-Page $form) 'Try again'
     Assert ((Get-Page $form).Boxes.Count -eq 7 -and (Get-Page $form).Lists.Count -eq 3) 'after another failure Try again opens the page and not the end of the setup'
     # What the program had to choose differently stands beside it, as long as it holds.
-    $plan = New-Plan; $plan.Moved = 'Drive C: with your Downloads folder has less than 60 GB free, so this is a folder on another drive.'
+    $plan = New-Plan; $plan.Moved = 'Drive C: with your Documents folder has less than 60 GB free, so this is a folder on another drive.'
     $plan.Regions[0].Locale = 'en-GB'; $plan.Regions[0].Keyboard = '0809:00000809'; $plan.Regions[0].TimeZone = 'Central European Standard Time'; $plan.Regions[0].Custom = '0809:A0000809'
     Invoke-Hidden $form 'Next' @([Collections.Hashtable]$plan); Read-Form; Save-Page $form '3-new-vm-other'
     Assert ($page.Text -match 'less than 60 GB free, so this is a folder on another drive\. It goes to') 'a folder on another drive says why'

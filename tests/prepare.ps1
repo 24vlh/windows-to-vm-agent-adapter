@@ -320,16 +320,16 @@ Reset-Pc
 # A new VM. The page gets a free name and the folder for new VMs of the user who started
 # the program. Another one can have given the approval.
 function New-Drive([string] $Path, [double] $Free, [string] $Kind = 'Fixed', [string] $Format = 'NTFS') { [pscustomobject]@{ RootDirectory = [pscustomobject]@{ FullName = $Path }; AvailableFreeSpace = $Free; DriveType = $Kind; IsReady = $true; DriveFormat = $Format } }
-$downloads = [WindowsToVm.NewMachine]::Home('C:/People/me')
-Assert-True ($downloads.Replace('\', '/') -ceq 'C:/People/me/Downloads/Hyper-V-Machines' -and [WindowsToVm.NewMachine]::Home('') -ceq '') "new VMs lie in the Downloads folder ($downloads)"
+$documents = [WindowsToVm.NewMachine]::Home('C:/People/me')
+Assert-True ($documents.Replace('\', '/') -ceq 'C:/People/me/Documents/Hyper-V-Machines' -and [WindowsToVm.NewMachine]::Home('') -ceq '') "new VMs lie in the Documents folder ($documents)"
 function Get-PrepareDrives { (New-Drive 'C:/' 60GB), (New-Drive 'D:/' 900GB) }
-$found = Get-PrepareParent 60GB $downloads
-Assert-True ($found.Parent -ceq $downloads -and $found.Moved -ceq '') 'a drive with exactly enough room keeps the usual folder, also beside a larger one'
+$found = Get-PrepareParent 60GB $documents
+Assert-True ($found.Parent -ceq $documents -and $found.Moved -ceq '') 'a drive with exactly enough room keeps the usual folder, also beside a larger one'
 function Get-PrepareDrives { (New-Drive 'C:/' (60GB - 1)), (New-Drive 'D:/' 100GB), (New-Drive 'E:/' 200GB), (New-Drive 'F:/' 900GB 'Removable'), (New-Drive 'G:/' 900GB 'Fixed' 'exFAT'), (New-Drive 'H:/' 900GB 'Network') }
-$found = Get-PrepareParent 60GB $downloads
-Assert-True ($found.Parent -ceq 'E:/Hyper-V-Machines' -and $found.Moved -match '^Drive C: with your Downloads folder has less than 60 GB free') "without room the page shows a folder on the local drive with the most ($($found.Parent): $($found.Moved))"
+$found = Get-PrepareParent 60GB $documents
+Assert-True ($found.Parent -ceq 'E:/Hyper-V-Machines' -and $found.Moved -match '^Drive C: with your Documents folder has less than 60 GB free') "without room the page shows a folder on the local drive with the most ($($found.Parent): $($found.Moved))"
 function Get-PrepareDrives { (New-Drive 'C:/' 10GB), (New-Drive 'F:/' 900GB 'Removable') }
-$found = try { Get-PrepareParent 60GB $downloads } catch { $_.Exception.Message }
+$found = try { Get-PrepareParent 60GB $documents } catch { $_.Exception.Message }
 Assert-True ("$found" -match 'needs 60 GB of free disk space on one drive') 'without any such drive the user learns it before the page'
 $rules = [WindowsToVm.NewMachine]
 Assert-True ((@('D:/VMs/Lab', 'D:/VMs/lab/', 'D:/VMs', 'D:/', 'D:/Lab' | ForEach-Object { $rules::Parent($_, 'Lab') }) -join '|') -ceq 'D:/VMs|D:/VMs|D:/VMs|D:/|D:/Lab') 'a folder that has the name of the VM already does not get it twice'
@@ -365,8 +365,8 @@ Assert-True ((& $look) -eq 'discs/Downloads/Win11_B.iso,discs/Downloads/Windows 
 Assert-True (@([WindowsToVm.NewMachine]::Discs(@("$top/none", "bad`0path", (Join-Path $home2 'iso')))).Count -eq 1 -and @([WindowsToVm.NewMachine]::Discs($null)).Count -eq 0) 'a folder that is missing or has no valid name does not end the search'
 New-Disc (Join-Path $named 'custom_en-GB_x64.iso')
 $places = [string[]]@($home2, $named)
-$script:movedFolder = 'Another drive.'; $plan = Step 'plan' @{ Places = $places; Into = 'C:/People/me/Downloads/Hyper-V-Machines' }; $script:movedFolder = ''
-Assert-True ($script:wantedFolder -ceq 'C:/People/me/Downloads/Hyper-V-Machines' -and $plan.Parent -ceq $machines -and $plan.Instead -ceq $machines -and $plan.Moved -ceq 'Another drive.') 'the folder of the user who started it reaches the page, and the page says when it is another one'
+$script:movedFolder = 'Another drive.'; $plan = Step 'plan' @{ Places = $places; Into = 'C:/People/me/Documents/Hyper-V-Machines' }; $script:movedFolder = ''
+Assert-True ($script:wantedFolder -ceq 'C:/People/me/Documents/Hyper-V-Machines' -and $plan.Parent -ceq $machines -and $plan.Instead -ceq $machines -and $plan.Moved -ceq 'Another drive.') 'the folder of the user who started it reaches the page, and the page says when it is another one'
 Assert-True ($plan.File -eq '' -and $plan.Files.Count -eq 2 -and -not $script:effects.Count) 'with several Windows files the user chooses, and none is opened'
 $plan = Step 'plan' @{ Places = [string[]]@($named) }
 Assert-True ($plan.File -eq (Join-Path $named 'custom_en-GB_x64.iso') -and -not $script:effects.Count) 'one file is suggested and not opened'
