@@ -1,0 +1,84 @@
+# Builds the program and runs every check that needs no Hyper-V. It never publishes, tags or commits.
+# What only Hyper-V can show is tested in a real VM before a release, as docs/Reference.md says.
+name: Checks
+
+on:
+  push:
+    branches: [master, 'test/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Controller, Linux part and guides
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check
+        run: |
+          mkdir "$RUNNER_TEMP/scratch"
+          tests/check.sh "$RUNNER_TEMP/scratch"
+
+  windows:
+    name: Build, window, setup, service and waiting line
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build with the compiler of Windows
+        shell: cmd
+        run: windows\build.cmd "%RUNNER_TEMP%\build"
+
+      - name: Every window and page, with invented VMs
+        shell: cmd
+        run: |
+          mkdir "%RUNNER_TEMP%\pictures"
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests\pages.ps1 -Program "%RUNNER_TEMP%\build\WindowsToVmAgentAdapter.exe" -Pictures "%RUNNER_TEMP%\pictures"
+
+      - name: The package, carried out in a temporary folder
+        if: success() || failure()
+        shell: cmd
+        run: powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests\setup.ps1 -Build "%RUNNER_TEMP%\build"
+
+      - name: The pages of the setup, button by button
+        if: success() || failure()
+        shell: cmd
+        run: powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests\walk.ps1 -Build "%RUNNER_TEMP%\build"
+
+      - name: The real service and its waiting line, with stand-in VMs
+        if: success() || failure()
+        shell: cmd
+        run: python -IB tests\line.py .
+
+      - name: The release folder
+        if: success() || failure()
+        shell: cmd
+        run: |
+          mkdir "%RUNNER_TEMP%\release"
+          python -IB release\package.py "%RUNNER_TEMP%\build\WindowsToVmAgentAdapter.msi" "%RUNNER_TEMP%\release" || exit /b 1
+          python -IB tests\package.py "%RUNNER_TEMP%\build\WindowsToVmAgentAdapter.msi" "%RUNNER_TEMP%\release"
+
+      - name: Keep the setup and the pictures
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: |
+            ${{ runner.temp }}/release
+            ${{ runner.temp }}/pictures
+          if-no-files-found: warn
+          retention-days: 14

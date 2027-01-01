@@ -1,0 +1,29 @@
+name: Something does not work
+description: The program or a tool says something wrong, does the wrong thing or stops
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version of the adapter, of Windows, and your agent
+      description: Details in the window names the first. Press Windows+R and type winver for the second. Say also whether the agent works in Windows or in WSL.
+      placeholder: 1.0.0, Windows 11 Pro 25H2, Claude Code in Ubuntu
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, what happened, and what did you expect?
+      description: Copy the message. Look through every picture and every log first, and leave out passwords, keys and the names of people, computers and private files.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - While the program was installed, updated or uninstalled
+        - In the window of the program
+        - While a new VM was made
+        - In a test by an agent
+    validations:
+      required: true

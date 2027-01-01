@@ -1,0 +1,24 @@
+# Changelog
+
+## 1.0.0
+
+The first release.
+
+**What it is**
+
+- A Hyper-V app for Windows 11 that gives AI agents virtual machines to test in. An agent installs a program there, uses it with mouse and keyboard, takes pictures and brings the results back, while you go on working in your own Windows.
+- Works with every agent that can use MCP tools, in Windows and in WSL. Codex and Claude Code in WSL are connected by themselves. The program shows each agent with the name that it gives itself.
+- **Create new VM** makes a VM from Microsoft's Windows 11 file and sets it up in about 20 minutes. Windows in it installs no updates during a test and shows no welcome pages, offers or pop-ups.
+- Any number of VMs and sessions. All stand in one waiting line, where nobody can pass. An agent that names no VM gets a free one that fits into the free memory, or the shortest line. It never touches a VM in which you are working unless you agree to exactly that one.
+- One window for everything: open a VM for agents or take it away, choose the checkpoint that tests start from, see who uses a VM and who waits, and free one whose session is gone.
+- Thirteen tools for the agent, a command for scripts, and whole test plans in one call.
+- Installed, updated, repaired and removed by Windows Installer, with an entry in the Start menu. The program looks for a newer version when you ask for it.
+
+**What to know**
+
+- The file has no paid certificate, so Windows asks before it opens it. Compare the download with `SHA256SUMS.txt`.
+- It needs Hyper-V, and so Windows 11 Pro, Enterprise or Education on Intel or AMD. There is no version for ARM64.
+- Each VM needs its own Windows licence. Without one, Windows in the VM works and says in **Settings** that it is not activated.
+- Questions of Windows for administrator rights (UAC) appear on a protected screen that no tool can see. An agent starts an installer with administrator rights instead.
+- A new tab in Edge shows Microsoft's own page. Edge itself opens with an empty one.
+- A VM belongs to the PC that made it, because Windows ties its security chip to that PC. Make a new one on another PC.

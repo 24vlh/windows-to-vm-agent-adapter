@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# The Windows client talks to the enrolled local service. WSL never loads
+# controller code in an elevated process.
+set -euo pipefail
+if ! command -v wslpath >/dev/null; then
+    printf '%s\n' '{"ok":false,"code":"interop_required","message":"Run this client in WSL."}'
+    exit 1
+fi
+client=${CVM_CLIENT:-}
+if [[ -z $client ]]; then
+    # A Windows program reads all input that it gets. The first message of an
+    # agent is already waiting there, so this one must not see it.
+    windows=$(cmd.exe /d /c 'echo %ProgramFiles%' </dev/null 2>/dev/null)
+    client=$(wslpath -u "${windows%$'\r'}\\Windows to VM Agent Adapter\\cvm.exe")
+fi
+if [[ ! -x $client ]]; then
+    printf '%s\n' '{"ok":false,"code":"uninstalled","message":"The operator must enroll the Windows service first."}'
+    exit 1
+fi
+action=${1:-status}
+case "${action,,}" in
+    service|rights|free)
+        printf '%s\n' '{"ok":false,"code":"operator_only","message":"Only the user can do this, on the Windows PC. To end an abandoned test, they open Windows to VM Agent Adapter from the Start menu, select the VM and choose Free."}'
+        exit 1 ;;
+esac
+# These two agents give every command the ID of its session. Any other agent, and a
+# plain terminal, set CVM_OWNER to a UUID, and CVM_AGENT to a name if they have one.
+# The tools need neither: there an agent says its name when it connects.
+export CVM_OWNER="${CODEX_THREAD_ID:-${CLAUDE_CODE_SESSION_ID:-${CVM_OWNER:-}}}"
+if [[ -n ${CODEX_THREAD_ID:-} ]]; then CVM_AGENT=Codex
+elif [[ -n ${CLAUDE_CODE_SESSION_ID:-} ]]; then CVM_AGENT='Claude Code'
+else CVM_AGENT=${CVM_AGENT:-}; fi
+export CVM_AGENT WSLENV="CVM_OWNER/w:CVM_AGENT/w:CVM_VM/w:WSL_DISTRO_NAME/w${WSLENV:+:$WSLENV}"
+# The tools stay open while Claude Code changes its session, with --continue,
+# /resume or /clear. Its own record of this process always has the present one.
+if [[ ${action,,} == tools && $CVM_AGENT == 'Claude Code' && -n ${HOME:-} ]]; then
+    export CVM_SESSIONS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions" CVM_SESSION_PID=$PPID
+    WSLENV="CVM_SESSIONS/wp:CVM_SESSION_PID/w:$WSLENV"
+fi
+case "${action,,}" in
+    push|pull) exec "$client" "$@" -Directory "$(wslpath -w "$PWD")" ;;
+    exec|desktop|screenshot)
+        reader="${BASH_SOURCE[0]%/*}/src/client.py"
+        if ! command -v python3 >/dev/null || [[ ! -r $reader ]]; then
+            printf '%s\n' '{"ok":false,"code":"reader_missing","message":"Python 3 and the adapter receipt reader are required."}'
+            exit 1
+        fi
+        exec python3 -IB "$reader" "$client" "$@" ;;
+    waiting)
+        # Windows keeps the line. Only the names of the sessions are in Linux.
+        names="${BASH_SOURCE[0]%/*}/src/names.py"
+        if command -v python3 >/dev/null && [[ -r $names ]]; then exec python3 -IB "$names" "$client"; fi ;;
+esac
+exec "$client" "$@"
