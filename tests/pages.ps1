@@ -438,11 +438,13 @@ try {
                            Networks = @(@{ Id = $usualNet; Name = 'Default Switch'; Kind = 'Internal'; Usual = $true }, @{ Id = $officeNet; Name = 'Office'; Kind = 'External'; Usual = $false }, @{ Id = $labNet; Name = 'Lab'; Kind = 'Private'; Usual = $false }) } }
     $script:unused = [long](7.5GB); $approved = $image.GetType('WindowsToVm.ApprovedWindow', $true); $measure = $approved.GetField('Unused', [Reflection.BindingFlags]'Static, NonPublic')
     if ($measure) { $measure.SetValue($null, [Func[long]]{ $script:unused }) }
+    # The drive of this computer can be full. The page counts what the check gives it.
+    $script:left = [long](100GB); $rules.GetField('Left', [Reflection.BindingFlags]'Static, NonPublic').SetValue($null, [Func[IO.DriveInfo, long]]{ $script:left })
     function Read-Form { $script:page = Get-Page $form; $script:box = @{}; foreach ($one in $page.Boxes + $page.Lists) { $box[$one.AccessibleName] = $one } }
     Invoke-Hidden $form 'Next' @([Collections.Hashtable](New-Plan))
     Read-Form
     Assert ($box['VM name'].Text -ceq 'WORK-VM-4' -and $box['Folder'].Text -ceq $place -and $box['Account'].Text -ceq 'Agent' -and $box['Windows 11 file'].Text -eq '') 'name, folder and account have a value from the start'
-    Assert ($page.Text -match [regex]::Escape((Join-Path $place 'WORK-VM-4')) -and $page.Text -match 'GB are free there') 'the page shows where the VM will lie'
+    Assert ($page.Text -match [regex]::Escape((Join-Path $place 'WORK-VM-4')) -and $page.Text -match '100 GB are free there') 'the page shows where the VM will lie'
     Assert ($page.Text -match 'If you need an ISO to install the VM, download it directly from Microsoft here\.') 'the page says where Windows comes from'
     $names = ((Get-Names $page) -split ', ' | Sort-Object) -join ', '
     Assert ($names -ceq 'Automatic, Cancel, Choose, Choose, Create VM') "it can be left ($names)"
@@ -464,7 +466,8 @@ try {
     $box['Network'].SelectedIndex = 2; Assert ((Get-Page $form).Text -match 'Without internet') 'a network without internet says so'; $box['Network'].SelectedIndex = 0
     Assert ($page.Text -match 'No file was found in your Downloads folder') 'without a file the page says what is missing'
     $steps = @(
-        @{ Say = 'Choose the Windows 11 file'; Box = 'Windows 11 file'; Text = $file }
+        @{ Say = 'Choose the Windows 11 file'; Box = 'Windows 11 file'; Text = $file; Left = [long](59.5GB) }
+        @{ Say = 'has 59 GB free. The VM needs 60 GB.'; Left = [long](100GB) }
         @{ Say = '7.5 GB of free memory, and the new VM needs 9 GB'; Start = 1 }
         @{ Say = 'Enter a password'; Box = 'Password'; Text = 'one' }
         @{ Say = 'passwords are different'; Box = 'VM name'; Text = 'work-vm-2' }
@@ -495,7 +498,10 @@ try {
     $slides[0].Value = 3; Assert ((Read-Memory) -ceq '8 GB, 8 GB, 8 GB') 'the least takes both along'
     foreach ($step in $steps) {
         Press (Get-Page $form) 'Create VM'
-        Assert ((Get-Page $form).Text -match [regex]::Escape($step.Say)) "it says: $($step.Say)"
+        $said = (Get-Page $form).Text
+        if ($said -notmatch [regex]::Escape($step.Say)) { throw "FAIL it does not say: $($step.Say). The page has: $said" }
+        Assert $true "it says: $($step.Say)"
+        if ($step['Left']) { $script:left = $step['Left'] }
         if ($step['Start']) { $slides[1].Value = $step['Start'] }
         if ($step['Box']) { $box[$step.Box].Text = $step.Text }
     }

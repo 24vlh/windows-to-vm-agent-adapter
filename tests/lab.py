@@ -98,7 +98,8 @@ class Service:
             (room / "Exchange").mkdir(parents=True)
             lines.append(f"{vm}|{name}|{build.point}|{point}|Off")
             (room / "binding.json").write_text(json.dumps({"Schema": 1, "VMId": str(vm), "Name": name, "Path": "Lab", "BaselineId": str(point), "ExchangeRoot": windows(room / "Exchange"), "User": "u", "Sid": "s", "Computer": "c", "Protection": "service", "BaselineName": build.point, "WslName": "", "ProtectedPassword": "p", "Lease": None}))
-        (self.home / "machines.txt").write_text("\r\n".join(lines))
+        # Python turns each end of a line into that of Windows when it runs there.
+        (self.home / "machines.txt").write_text("\n".join(lines))
         self.start()
 
     def room(self, name="VM1"):

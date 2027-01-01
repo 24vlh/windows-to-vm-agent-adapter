@@ -233,7 +233,7 @@ def restart(new, at):
     service.stop()
     file = service.room() / "line.txt"
     assert file.read_text().split("|")[0] == d.owner
-    file.write_text("damaged\n|||\n" + file.read_text() + file.read_text() + lab.session() + "|Codex|x\n")
+    file.write_bytes(b"damaged\n|||\n" + file.read_bytes() + file.read_bytes() + (lab.session() + "|Codex|x\n").encode())
     service.start()
     assert service.waiting() == [d.owner]
     # Without a place for the list the line still works.

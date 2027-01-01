@@ -70,14 +70,16 @@ namespace WindowsToVm
             var drive = new DriveInfo(parent.Substring(0, 3));
             if (!drive.IsReady || drive.DriveType != DriveType.Fixed) return "Choose a folder on a drive that is built into this PC.";
             if (drive.DriveFormat != "NTFS" && drive.DriveFormat != "ReFS") return "Drive " + drive.Name + " is formatted as " + drive.DriveFormat + ". Hyper-V needs NTFS or ReFS.";
-            if (drive.AvailableFreeSpace < Room) return "Drive " + drive.Name + " has " + Space(drive) + " free. The VM needs 60 GB.";
+            if (Left(drive) < Room) return "Drive " + drive.Name + " has " + Space(drive) + " free. The VM needs 60 GB.";
             if (File.Exists(parent)) return "This is a file and not a folder: " + parent;
             string own = Path.Combine(parent, name);
             if (Directory.Exists(own) || File.Exists(own)) return "This folder exists already: " + own + ". Choose another name.";
             return "";
         }
 
-        static string Space(DriveInfo drive) { return (drive.AvailableFreeSpace >> 30) + " GB"; }
+        // What is free on a drive now.
+        static Func<DriveInfo, long> Left = delegate(DriveInfo drive) { return drive.AvailableFreeSpace; };
+        static string Space(DriveInfo drive) { return (Left(drive) >> 30) + " GB"; }
 
         // Where the VM will lie, as a line for the page.
         public static string Place(string parent, string name)

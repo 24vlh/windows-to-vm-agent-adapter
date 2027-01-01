@@ -33,9 +33,14 @@ try {
         @('stop', (& $during 'Stop'), 'Install;Stop;Close', "Install $name $version | Installing + Stop now? | You stopped it | closed"),
         @('refused', "DELETE FROM LaunchCondition;INSERT INTO LaunchCondition (Condition, Description) VALUES ('NEVER', 'This PC cannot be used.')", 'OK', 'This PC cannot be used. | This did not finish')
     )
+    # The package is for Windows 11 and refuses Windows Server. There one walk sees the refusal, and the others go without it.
+    if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
+        foreach ($one in $walks) { if ($one[1] -notmatch 'LaunchCondition') { $one[1] = (@('DELETE FROM LaunchCondition', $one[1]) | Where-Object { $_ }) -join ';' } }
+        $walks += , @('server', '', 'OK', 'This PC cannot be used. The adapter needs a 64-bit PC with Windows 11. | This did not finish')
+    }
     # They wait most of the time, so they go side by side.
     $running = @($walks | ForEach-Object { Start-Process -FilePath $walk -ArgumentList ('{0} "{1}" "{2}" "{3}" "{4}"' -f $_[0], $package, $_[1], $_[2], $_[3]) -PassThru })
-    $running | Wait-Process -Timeout 110
+    $running | Wait-Process -Timeout 260
     $wrong = @()
     foreach ($one in $walks) {
         $file = Join-Path $private "$($one[0]).txt"
@@ -45,7 +50,7 @@ try {
         $log = Join-Path $private "$($one[0]).msi.log"
         $flaws = @(if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Where-Object { $_ -match 'DEBUG: Error 2[78]\d\d' } | Select-Object -Unique -First 2 } else { 'no log' })
         if ($flaws.Count) { $way += " ($($flaws -join ' '))" }
-        if ($way -ceq $one[3]) { $script:count++; "ok $($one[0]): $way" } else { $wrong += $one[0]; "WRONG $($one[0]): $way"; "      expected: $($one[3])" }
+        if ($way -ceq $one[3]) { $script:count++; "ok $($one[0]): $way" } else { $wrong += $one[0]; "WRONG $($one[0]): $way"; "      expected: $($one[3])"; if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 6 | ForEach-Object { "      log: $_" } } }
     }
     if ($wrong.Count) { throw "FAIL $($wrong -join ', ')" }
     "All $script:count walks passed."

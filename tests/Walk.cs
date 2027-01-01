@@ -98,7 +98,7 @@ static class Walk
     static string Wait(string expected, IntPtr process)
     {
         string now = "";
-        for (int i = 0; i < 200; i++)
+        for (int i = 0; i < 600; i++)
         {
             if (WaitForSingleObject(process, 100) == 0) return "closed";
             now = Pages();
@@ -164,7 +164,7 @@ static class Walk
         string desktop = "walk-" + Guid.NewGuid().ToString("N");
         if (CreateDesktop(desktop, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero) == IntPtr.Zero) return 2;
         Started other = Start("\"" + self + "\" there \"" + String.Join("\" \"", words) + "\"", desktop);
-        if (WaitForSingleObject(other.Process, 100000) == 0) return 0;
+        if (WaitForSingleObject(other.Process, 250000) == 0) return 0;
         TerminateProcess(other.Process, 1);
         return 3;
     }

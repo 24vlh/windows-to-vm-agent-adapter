@@ -80,6 +80,8 @@ try {
     # further is taken out of the copy first: the service, the entry in Windows and the rights.
     # The shortcut goes into the same folder instead of the Start menu. So it needs no approval and Windows knows of no installation afterwards.
     $far = 'StopServices', 'DeleteServices', 'InstallServices', 'StartServices', 'RemoveShortcuts', 'ProcessComponents', 'RegisterUser', 'RegisterProduct', 'PublishFeatures', 'PublishProduct', 'UnpublishFeatures', 'RemoveExistingProducts', 'Give', 'Undo', 'Take', 'GiveBack', 'LeaveLinux'
+    # The package refuses Windows Server, as tests\walk.ps1 shows there. Its steps work there too.
+    $anywhere = @(if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) { 'DELETE FROM LaunchCondition' })
     $code = [guid]::NewGuid().ToString('B').ToUpperInvariant()
     function Edit-Copy([string] $Path, [string[]] $Queries) {
         $writer = New-Object -ComObject WindowsInstaller.Installer
@@ -99,7 +101,7 @@ try {
         # A second download has such a name.
         $copy = Join-Path $folder 'WindowsToVmAgentAdapter (1).msi'; $kept = Join-Path $place 'Setup\WindowsToVmAgentAdapter (1).msi'
         Copy-Item -LiteralPath $package $copy
-        Edit-Copy $copy (@($far | ForEach-Object { "DELETE FROM InstallExecuteSequence WHERE Action='$_'" }) + "UPDATE CustomAction SET Target='$Step' WHERE Action='Own'" + "UPDATE Shortcut SET Directory_='HOME'" + "DELETE FROM Property WHERE Property='ALLUSERS'" + "UPDATE Property SET Value='$code' WHERE Property='ProductCode'")
+        Edit-Copy $copy (@($far | ForEach-Object { "DELETE FROM InstallExecuteSequence WHERE Action='$_'" }) + "UPDATE CustomAction SET Target='$Step' WHERE Action='Own'" + "UPDATE Shortcut SET Directory_='HOME'" + $anywhere + "DELETE FROM Property WHERE Property='ALLUSERS'" + "UPDATE Property SET Value='$code' WHERE Property='ProductCode'")
         if ($Before) { [void][IO.Directory]::CreateDirectory((Split-Path $kept)); foreach ($old in $kept, (Join-Path $place 'cvm.exe')) { [IO.File]::WriteAllText($old, 'the version before') } }
         # Windows carries out one installation at a time and says 1618 to the next.
         for ($turn = 0; $turn -lt 60; $turn++) {
