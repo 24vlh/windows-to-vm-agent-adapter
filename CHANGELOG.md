@@ -19,7 +19,7 @@ The first release.
 - On GitHub, for exactly this source: the checks on Windows and Linux, with stand-ins for Hyper-V. They cover the pages of the setup, every command, the waiting line with many sessions at once, refusals and interruptions.
 - This exact file on a PC with Windows 11 and an antivirus from another maker: update over an earlier build, which took 8 seconds, and repair. The connected VM stayed connected.
 - Then in a real VM with two agents in one line: start without naming a VM, send files, run a script, open an app, type Polish, Greek and Russian text, press keys, take pictures, run a whole plan, restart Windows, and cut the power. After the cut all files were there, byte for byte.
-- Measured there: a clean VM is ready in 18 to 25 seconds, nearly all of it the start of Windows itself. Giving it back takes about 2 seconds, typing a line or a picture of a window less than one, and 60 files with 5.5 MB about 3.
+- Measured there: a clean VM is ready in 18 to 25 seconds, nearly all of it the start of Windows itself. Giving it back takes about 2 seconds, typing a line or a picture of a window less than one, and 60 files with 5.8 MB about 3.
 
 **What to know**
 
