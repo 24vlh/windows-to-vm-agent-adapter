@@ -80,11 +80,40 @@ namespace WindowsToVmGuest
             var watch = Stopwatch.StartNew();
             int limit = q.Number("ms", 8000, 0, 20000);
             var opened = new List<string>();
-            while (opened.Count == 0 && watch.ElapsedMilliseconds < limit && Native.WaitForSingleObject(job.Handle, 50) != 0)
+            for (bool ended = false; opened.Count == 0 && watch.ElapsedMilliseconds < limit; )
+            {
+                if (ended) Thread.Sleep(50);
+                else if (Native.WaitForSingleObject(job.Handle, 50) == 0)
+                {
+                    // Notepad and other apps of Windows 11 start through a small program that ends
+                    // at once. Their window comes a moment later.
+                    int code;
+                    if (!Windowed(path) || !Native.GetExitCodeProcess(job.Handle, out code) || code != 0) break;
+                    ended = true;
+                    limit = (int)Math.Min(limit, watch.ElapsedMilliseconds + 3000);
+                }
                 foreach (var w in Screen.Windows())
                     if (!w.Popup && !before.Exists(delegate(Win x) { return x.Handle == w.Handle; })) opened.Add(w.Label);
+            }
             if (opened.Count != 0) a["opened"] = opened;
             Describe(job, 0, a);
+        }
+
+        // Whether Windows starts this program without a console. Its own header says so.
+        static bool Windowed(string path)
+        {
+            if (!path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return false;
+            try
+            {
+                using (var file = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
+                {
+                    file.BaseStream.Position = 60;
+                    file.BaseStream.Position = file.ReadUInt32() + 92;
+                    return file.ReadUInt16() == 2;
+                }
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         static FileStream Hold(string path, string digest)
