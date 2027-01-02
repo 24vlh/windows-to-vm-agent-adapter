@@ -12,7 +12,8 @@
 **How it was tested**
 
 - On GitHub, for exactly this source: all checks on Windows and Linux. New ones hold the reason of every button that is off, and the line about memory from 9 GB down to 3 GB.
-- In a real VM beside 1.1.0, with a mouse, in the normal look and in high contrast: every button that is off says why. Each window was photographed in both looks and compared with 1.1.0.
+- This exact file in a real VM, with up to three sessions open: update from 1.1.0, two repairs and the removal took about 1.5 seconds each, and every session went on.
+- This exact file in a real VM beside 1.1.0, with a mouse, in the normal look and in high contrast: every button that is off says why. Each window was photographed in both looks and compared with 1.1.0.
 - Measured on a PC with Windows 11: starting a VM of 4 GB takes 4.24 GB. So 1 GB covers what Hyper-V adds and leaves room for Windows.
 
 ## 1.1.0
