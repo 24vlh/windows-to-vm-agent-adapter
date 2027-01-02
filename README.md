@@ -28,7 +28,7 @@ Version 1.1.0 is out. The [changelog](CHANGELOG.md) says what is new.
 
 1. Download **[WindowsToVmAgentAdapter.msi](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest/download/WindowsToVmAgentAdapter.msi)** and double-click it.
 2. The file has no paid certificate, so Windows does not know it and asks. Choose **More info**, then **Run anyway**. To see first that the download is right, open PowerShell in your download folder, run `Get-FileHash WindowsToVmAgentAdapter.msi` and compare the answer with `SHA256SUMS.txt` of the [same release](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest). Capital and small letters mean the same.
-3. Choose **Install**, then **Open**. When Hyper-V is off, the program switches it on.
+3. Choose **Install**, then **Open**. When Hyper-V is off, the program turns it on.
 4. Choose **Create new VM** and fill in the page. It has a link to the Windows 11 file (ISO) at Microsoft.
 5. Start a new session of your agent and ask: *Open Notepad in the test VM, type hello and show me a picture.*
 

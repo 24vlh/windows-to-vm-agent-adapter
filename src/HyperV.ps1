@@ -27,9 +27,9 @@ function Get-CvmNames($Binding) {
 
 function Get-CvmAdvice([string] $Point, [string] $Linux = '') {
     if (-not $Linux) {
-        return 'The user chooses the checkpoint: open Windows to VM Agent Adapter from the Start menu on the PC, select the VM and choose Checkpoint. It must be made while Windows in the VM was shut down.'
+        return 'The user chooses the checkpoint: open Windows to VM Agent Adapter from the Start menu on the PC, select the VM and use the button "Choose checkpoint". It must be made while Windows in the VM was shut down.'
     }
-    return "Tests with Linux start from a second checkpoint, directly below $Point and made while Windows in the VM was shut down. To make it in Hyper-V Manager: apply $Point, start the VM, set Linux up, shut Windows down, right-click the VM, choose Checkpoint, then rename the new checkpoint to $Linux. Another name can be chosen in Windows to VM Agent Adapter from the Start menu on the PC, with Checkpoint."
+    return "Tests with Linux start from a second checkpoint, directly below $Point and made while Windows in the VM was shut down. To make it in Hyper-V Manager: apply $Point, start the VM, set Linux up, shut Windows down, right-click the VM, choose Checkpoint, then rename the new checkpoint to $Linux. Another name can be chosen in Windows to VM Agent Adapter from the Start menu on the PC, with Choose checkpoint."
 }
 
 # The newest one with a name counts, so a new clean state needs no further step.

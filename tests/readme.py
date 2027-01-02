@@ -67,6 +67,9 @@ for text in named + ["Turn on Hyper-V", "Restart now", "Repair", "Open", "Create
 # The start page explains every button of the main window.
 table = start[start.index("## What each button does"):start.index("## What do you want to do?")]
 buttons = [one.encode("ascii").decode("unicode_escape") for one in re.findall(r'= Press\("([^"]+)", "[^"]', (root / "windows/Main.cs").read_text(encoding="utf-8-sig"))]
+# So do the messages that send the user to one.
+for name in re.findall(r'select the VM and (?:choose |use the button ")([A-Z][a-z]+(?: [a-z]+)*)', "".join(one.read_text(encoding="utf-8-sig") for folder in ("src", "windows") for one in sorted((root / folder).glob("*.*s*"))).replace('\\"', '"')):
+    need(any(one.rstrip("…") == name for one in buttons), f"A message names the button {name}, which the program does not have.")
 need(len(buttons) > 8, "The buttons of the main window were not found.")
 for text in buttons:
     need(f"| **{text}** |" in table or f"**{text}**" in guide and text in ("Uninstall…", "Connect agents…"), f"The start page does not explain the button {text}.")

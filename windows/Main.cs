@@ -563,7 +563,7 @@ namespace WindowsToVm
             connect = Press("Connect\u2026", "Lets agents use this VM for tests. You enter the account and the password of its Windows.", delegate { Act("--connect " + Selected.Id, Selected.Name + " is ready.", Now); });
             disconnect = Press("Disconnect\u2026", "Takes this VM away from all agents and deletes its saved password. The VM itself stays in Hyper-V.", delegate { Act("--disconnect " + Selected.Id, Selected.Name + " is no longer for tests.", ""); });
             points = Press("Choose checkpoint\u2026", "Chooses the saved state of Windows that every test in this VM starts from.", delegate { Act("--checkpoint " + Selected.Id, "The next test in " + Selected.Name + " starts from your choice.", ""); });
-            free = Press("End test\u2026", "Ends a test whose session is gone, so that other agents can use this VM. You can save its files first.", delegate { Act("--free " + Selected.Id, "", ""); });
+            free = Press("End test\u2026", "Ends a test whose session is gone, so that other agents can use this VM. Sessions that wait keep their place. You can save its files first.", delegate { Act("--free " + Selected.Id, "", ""); });
             queue = Press("Queue\u2026", "Shows which session uses each VM and who waits for it.", Queue);
             stop = Press("Stop creating\u2026", "Stops creating this VM and removes it again. Your other VMs stay as they are.", Stop);
             make = Press("Create new VM", "Creates a VM in Hyper-V, installs Windows 11 in it and lets agents use it.", Make);

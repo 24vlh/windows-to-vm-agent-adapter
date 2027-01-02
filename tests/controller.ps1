@@ -224,7 +224,7 @@ Assert-Refused 'baseline_missing' { Get-CvmCheckpoints $vmObject 'Agent' }
 $other = [pscustomobject]@{Id=[guid]::NewGuid(); VMId=$checkpoint.VMId; State='Off'; Name='Other'; CreationTime=[datetime]'2026-12-20 09:05'}
 $script:history = @($other); $script:branch = $other
 $said = Get-Refusal { Get-CvmCheckpoints $vmObject 'Agent' }
-Assert-True ($said -match '^The VM "Lab VM" has no checkpoint with the name Agent\. Nothing was changed\..*select the VM and choose Checkpoint.*while Windows in the VM was shut down' -and $said -notmatch 'Other') "a VM without the chosen checkpoint is named, with the way to choose another ($said)"
+Assert-True ($said -match '^The VM "Lab VM" has no checkpoint with the name Agent\. Nothing was changed\..*select the VM and use the button "Choose checkpoint".*while Windows in the VM was shut down' -and $said -notmatch 'Other') "a VM without the chosen checkpoint is named, with the way to choose another ($said)"
 $script:branch = $checkpoint
 # The newest one with the name counts, wherever it stands in the list.
 $newer = [pscustomobject]@{Id=[guid]::NewGuid(); VMId=$checkpoint.VMId; State='Off'; Name='Agent'; CreationTime=[datetime]'2026-12-20 09:05'}

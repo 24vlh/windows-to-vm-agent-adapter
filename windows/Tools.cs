@@ -751,7 +751,7 @@ namespace WindowsToVm
             bool kept = false;
             // Say it before the VM is reserved for nothing.
             if (linux && !Mine(status) && Value(status, "wslCheckpoint") != "True")
-                throw new ToolException("wsl_not_paired", session.Machine + " has no clean state with Linux. That is a second checkpoint, directly below the one that tests start from and made while Windows was shut down. Nothing was reserved or changed. Only the user can make it, as the guide says under Add a saved state with WSL, and choose it in the window of the adapter with Checkpoint. Use begin without linux, or another VM.");
+                throw new ToolException("wsl_not_paired", session.Machine + " has no clean state with Linux. That is a second checkpoint, directly below the one that tests start from and made while Windows was shut down. Nothing was reserved or changed. Only the user can make it, as the guide says under Add a saved state with WSL, and choose it in the window of the adapter with Choose checkpoint. Use begin without linux, or another VM.");
             if (Mine(status) && pending.Length != 0)
             {
                 try { Settle(session, state, pending); }

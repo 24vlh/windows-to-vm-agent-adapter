@@ -5,8 +5,8 @@
 **What is new**
 
 - The buttons say what they do. **Free…** is now **End test…**: it ends the test of a session that is gone, and the sessions that wait keep their places. **Checkpoint…** is now **Choose checkpoint…**.
-- The line above the list says for how many of your VMs the free memory is enough.
-- The suggested name for the clean state of a new VM is **AgentWork**. VMs that you have keep theirs.
+- With more than one VM, the line above the list says for how many of them the free memory is enough.
+- The suggested name for the clean state of a new VM is **AgentWork**. VMs that are connected keep theirs. When you connect a VM again that has several checkpoints, you choose the one that tests start from.
 - "Turn on Hyper-V" has the same words everywhere.
 
 ## 1.0.1
