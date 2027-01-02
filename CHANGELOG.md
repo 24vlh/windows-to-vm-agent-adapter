@@ -9,6 +9,12 @@
 - The suggested name for the clean state of a new VM is **AgentWork**. VMs that are connected keep theirs. When you connect a VM again that has several checkpoints, you choose the one that tests start from.
 - "Turn on Hyper-V" has the same words everywhere.
 
+**How it was tested**
+
+- On GitHub, for exactly this source: all checks on Windows and Linux. New ones hold the line about memory and the names of the buttons in every message.
+- This exact file in a real VM, with up to three sessions open: update from 1.0.1, two repairs and the removal took less than 2 seconds each, and every session went on.
+- This exact file on a PC with Windows 11 and an antivirus from another maker: the update took 6.4 seconds, and both VMs stayed connected. Two agents then worked with a VM in turn, with a waiting line, a power cut in the middle and 60 files compared byte for byte.
+
 ## 1.0.1
 
 **What is new**
