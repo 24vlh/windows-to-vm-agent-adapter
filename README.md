@@ -24,7 +24,7 @@ An agent that tests on your own desktop takes over your mouse, opens windows ove
 
 ## Get it
 
-Version 1.0.1 is out. The [changelog](CHANGELOG.md) says what is new.
+Version 1.1.0 is out. The [changelog](CHANGELOG.md) says what is new.
 
 1. Download **[WindowsToVmAgentAdapter.msi](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest/download/WindowsToVmAgentAdapter.msi)** and double-click it.
 2. The file has no paid certificate, so Windows does not know it and asks. Choose **More info**, then **Run anyway**. To see first that the download is right, open PowerShell in your download folder, run `Get-FileHash WindowsToVmAgentAdapter.msi` and compare the answer with `SHA256SUMS.txt` of the [same release](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest). Capital and small letters mean the same.
@@ -41,8 +41,8 @@ Codex and Claude Code in WSL are connected by themselves. Every other agent, and
 | **Create new VM** | Makes a VM in Hyper-V, installs Windows 11 in it and opens it for agents. |
 | **Connect…** | Opens a VM that you already have for agents. |
 | **Disconnect…** | Takes a VM away from all agents and deletes its saved password. The VM stays in Hyper-V. |
-| **Checkpoint…** | Chooses the saved state of Windows that every test in this VM starts from. |
-| **Free…** | Ends the reservation of a session that is gone, so that others can use the VM. You can save the files of its test first. |
+| **Choose checkpoint…** | Chooses the saved state of Windows that every test in this VM starts from. |
+| **End test…** | Ends the test of a session that is gone, so that others can use the VM. You can save the files of its test first. |
 | **Queue…** | Shows which session uses each VM and who waits for it. |
 | **Stop creating…** | Stops a VM that is being made and removes it again. |
 | **Details…** | Shows what is installed and which agents were found, looks for a newer version and opens the log. |
@@ -63,7 +63,7 @@ The [guide](docs/Guide.md) says each step and where you do it.
 | Ask an agent for a test | [Ask for a test](docs/Guide.md#ask-for-a-test) |
 | Test in several VMs at the same time | [Use several VMs at once](docs/Guide.md#use-several-vms-at-once) |
 | See what an agent does in the test VM | [Watch a test](docs/Guide.md#watch-a-test) |
-| Use a VM again after a session is gone | [Free a VM](docs/Guide.md#free-a-vm) |
+| Use a VM again after a session is gone | [End a test](docs/Guide.md#end-a-test) |
 | Continue a test after the PC restarted | [After a restart of the PC](docs/Guide.md#after-a-restart-of-the-pc) |
 | Have tests that need Linux in the VM | [Add a saved state with WSL](docs/Guide.md#add-a-saved-state-with-wsl) |
 | Install Windows updates in a test VM | [Update Windows in the VM](docs/Guide.md#update-windows-in-the-vm) |

@@ -68,7 +68,7 @@ function Assert-CvmOwner([string] $Owner, $Lease) {
         $since = Get-CvmSince $Lease
         $who = if ($agent) { "Another $agent session" } else { 'Another session' }
         $when = if ($since) { " since $since" } else { '' }
-        Stop-Cvm 'busy' "$who has reserved the test VM$when. Wait for it to finish. If that session is gone, ask the user to open Windows to VM Agent Adapter from the Start menu, select the VM and choose Free."
+        Stop-Cvm 'busy' "$who has reserved the test VM$when. Wait for it to finish. If that session is gone, ask the user to open Windows to VM Agent Adapter from the Start menu, select the VM and choose End test."
 
     }
 }

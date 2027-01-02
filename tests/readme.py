@@ -56,9 +56,9 @@ sources = "".join((root / "windows" / name).read_text(encoding="utf-8-sig").repl
 messages = guide[guide.index("## Messages from the program"):guide.index("## Messages from Windows")]
 named = re.findall(r"^\| \*\*(.+?)\*\* \|", messages, re.M)
 need(len(named) > 5, "List the program's messages.")
-for text in named + ["Switch on Hyper-V", "Restart now", "Repair", "Open", "Create VM", "Install", "Update", "Repair…", "Uninstall…", "Details…", "Open the log", "Check for updates", "Open its page", "Create new VM", "Leave this VM out", "VMs on this PC", "Connect…", "Disconnect…", "Free…", "Queue…", "Waiting", "Processor cores", "VM name", "Computer name", "Automatic", "Region", "Network", "As on this PC", "United Kingdom", "Internet through this PC", "Stop creating…", "Connect agents…", "Least memory", "Memory at the start", "Most memory",
-                     "Checkpoint…", "Checkpoint with Linux", "Checkpoint name", "Save", "Needs attention", "Deleted in Hyper-V",
-                     "Save files and free", "Free without saving", "The test VM is free"]:
+for text in named + ["Turn on Hyper-V", "Restart now", "Repair", "Open", "Create VM", "Install", "Update", "Repair…", "Uninstall…", "Details…", "Open the log", "Check for updates", "Open its page", "Create new VM", "Leave this VM out", "VMs on this PC", "Connect…", "Disconnect…", "End test…", "Queue…", "Waiting", "Processor cores", "VM name", "Computer name", "Automatic", "Region", "Network", "As on this PC", "United Kingdom", "Internet through this PC", "Stop creating…", "Connect agents…", "Least memory", "Memory at the start", "Most memory",
+                     "Choose checkpoint…", "Checkpoint with Linux", "Checkpoint name", "Save", "Needs attention", "Deleted in Hyper-V",
+                     "Save files and end test", "End without saving", "The test VM is free"]:
     # A page puts the name of the program, a version or a VM into its text.
     for part in text.replace("Windows to VM Agent Adapter", "…").split("…"):
         need(part.strip() in sources if part != text else f'"{text}' in sources or f"'{text}" in sources, f"The program has no text {text}.")

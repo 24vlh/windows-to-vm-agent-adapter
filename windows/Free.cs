@@ -12,7 +12,7 @@ namespace WindowsToVm
     // only after Windows administrator approval on this PC.
     internal sealed class FreeWindow : StepWindow
     {
-        const string Title = "Free the test VM";
+        const string Title = "End a test";
         string run = "";
         Machine machine;
 
@@ -41,7 +41,7 @@ namespace WindowsToVm
             var list = new ListBox { Width = 440, AccessibleName = "Test VM" };
             foreach (var one in held) list.Items.Add(one.Name);
             list.SelectedIndex = 0;
-            Show("Which test VM do you want to free?", "Agent sessions have reserved these.", list,
+            Show("Which test do you want to end?", "Agent sessions have reserved these.", list,
                  Choice("Continue", delegate { machine = held[list.SelectedIndex]; Check(); }), Choice("Cancel", Close));
         }
 
@@ -88,16 +88,16 @@ namespace WindowsToVm
             string agent = (string)reply.result["agent"], since = (string)reply.result["since"];
             string who = (agent.Length != 0 ? "A " + agent + " session" : "An agent session") + " has reserved " + machine.Name +
                          (since.Length != 0 ? " since " + since : "") + ".";
-            string body = who + "\n\nFreeing it closes every program in this VM and ends that session's test. Your PC and its programs are not affected.";
+            string body = who + "\n\nEnding its test closes every program in this VM. Your PC and its programs are not affected.";
             if (!(bool)reply.result["files"])
             {
-                Show("Free " + machine.Name + "?", body + "\n\nThis test has no files in the test VM.", Choice("Free the test VM", Clear), Choice("Cancel", Close));
+                Show("End the test in " + machine.Name + "?", body + "\n\nThis test has no files in the test VM.", Choice("End test", Clear), Choice("Cancel", Close));
                 return;
             }
             string note = (string)reply.result["state"] == "Running"
                 ? "The test's files can be saved to your Downloads folder first."
                 : "The test's files can be saved to your Downloads folder first. The test VM is off, so it starts for about a minute.";
-            Show("Free " + machine.Name + "?", body + "\n\n" + note, Choice("Save files and free", Save), Choice("Free without saving", Clear), Choice("Cancel", Close));
+            Show("End the test in " + machine.Name + "?", body + "\n\n" + note, Choice("Save files and end test", Save), Choice("End without saving", Clear), Choice("Cancel", Close));
         }
 
         void Save()
@@ -120,7 +120,7 @@ namespace WindowsToVm
             {
                 if (!reply.ok)
                 {
-                    Show("The test VM is still reserved", reply.message, Choice("Try again", Check), Choice("Free without saving", Clear), Choice("Close", Close));
+                    Show("The test VM is still reserved", reply.message, Choice("Try again", Check), Choice("End without saving", Clear), Choice("Close", Close));
                     return;
                 }
                 int files = Convert.ToInt32(reply.result["files"]), skipped = Convert.ToInt32(reply.result["skipped"]);
@@ -134,7 +134,7 @@ namespace WindowsToVm
 
         void Clear()
         {
-            Work("Freeing the test VM\u2026", "This takes up to two minutes. Keep this window open.", delegate
+            Work("Ending the test\u2026", "This takes up to two minutes. Keep this window open.", delegate
             {
                 return Locked(delegate { return Call("free", run); });
             }, delegate(Reply reply)

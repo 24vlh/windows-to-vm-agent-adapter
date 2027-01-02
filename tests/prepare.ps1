@@ -87,7 +87,7 @@ function Expect-Chosen([string] $Next, [string] $Description, [string] $Text) {
     $script:step = Step 'chosen' @{ Id = [string]$vmObject.Id }
     Assert-True ($script:step.Next -eq $Next -and ($script:step.Title + $script:step.Text) -match $Text) "$Description ($($script:step.Next): $($script:step.Title) $($script:step.Text))"
 }
-function Reset-Pc { $checkpoint.Name = 'Agent'; $checkpoint.State = 'Off'; $script:registered = @($vmObject); $script:history = @($checkpoint); $script:branch = $checkpoint; $script:nesting = $true; $vmObject.State = 'Off'; $vmObject.Name = 'Lab VM'; $vmObject | Add-Member Notes '' -Force; $script:effects.Clear(); $script:said.Clear() }
+function Reset-Pc { $checkpoint.Name = 'AgentWork'; $checkpoint.State = 'Off'; $script:registered = @($vmObject); $script:history = @($checkpoint); $script:branch = $checkpoint; $script:nesting = $true; $vmObject.State = 'Off'; $vmObject.Name = 'Lab VM'; $vmObject | Add-Member Notes '' -Force; $script:effects.Clear(); $script:said.Clear() }
 
 Reset-Pc
 # A new computer.
@@ -111,7 +111,7 @@ $script:nesting = $false; Expect-Chosen 'blocked' 'a saved state with old settin
 $script:history = @()
 $script:step = Step 'chosen' @{ Id = [string]$vmObject.Id }
 Assert-True ($script:step.Next -eq 'password') 'a chosen VM without a saved state is prepared'
-Assert-True ($script:step.Point -ceq 'Agent' -and -not $script:step.ContainsKey('Points')) 'its first checkpoint gets a name that the user can change'
+Assert-True ($script:step.Point -ceq 'AgentWork' -and -not $script:step.ContainsKey('Points')) 'its first checkpoint gets a name that the user can change'
 Assert-True ($script:step.Fresh -and ($script:step.Fix -join ',') -eq 'nestedVirtualization') 'the adapter corrects what it can before it saves the clean state'
 # The checkpoints that the page offers. Each name stands once, with the newest one.
 function New-Point([string] $Name, [string] $Made, [string] $State = 'Off') { [pscustomobject]@{ Name = $Name; Id = [guid]::NewGuid(); VMId = $vmObject.Id; State = $State; CreationTime = [datetime]$Made } }
@@ -122,8 +122,8 @@ $script:history = @($before,$codex,$running); $script:branch = $codex
 Expect-Chosen 'password' 'a VM can start its tests from a checkpoint with any name' ''
 Assert-True ((Show-Points $script:step) -ceq 'CleanWork 12 14:20, Before the update 03 09:05' -and $script:step.Hidden -eq 1 -and $script:step.Point -ceq '') "the newest stands first, one that was made while Windows was on is only counted, and nothing is chosen ($(Show-Points $script:step))"
 $script:history = @($codex,$running); Assert-True ((Step 'chosen' @{ Id = [string]$vmObject.Id }).Point -ceq 'CleanWork') 'the only usable one is chosen'
-$script:history = @($codex,$checkpoint,$wslPoint); $chosen = Step 'chosen' @{ Id = [string]$vmObject.Id }
-Assert-True ($chosen.Point -ceq 'Agent' -and (Show-Points $chosen) -match 'Agent 12 14:20 \[Agent-WSL\]' -and (Show-Points $chosen) -match 'CleanWork 12 14:20(,|$)') "Agent is chosen when it is there, and only its own checkpoint for Linux stands below it ($(Show-Points $chosen))"
+$wslPoint.Name = 'AgentWork-WSL'; $script:history = @($codex,$checkpoint,$wslPoint); $chosen = Step 'chosen' @{ Id = [string]$vmObject.Id }
+Assert-True ($chosen.Point -ceq 'AgentWork' -and (Show-Points $chosen) -match 'AgentWork 12 14:20 \[AgentWork-WSL\]' -and (Show-Points $chosen) -match 'CleanWork 12 14:20(,|$)') "AgentWork is chosen when it is there, and only its own checkpoint for Linux stands below it ($(Show-Points $chosen))"
 $newest = New-Point 'CleanWork' '2026-12-18 08:00'; $script:history = @($newest,$codex); $script:branch = $newest
 Assert-True ((Show-Points (Step 'chosen' @{ Id = [string]$vmObject.Id })) -ceq 'CleanWork 18 08:00') 'of two with the same name only the newer one is offered'
 $script:history = @($codex,(New-Point 'CleanWork' '2026-12-19 08:00' 'Running')); Expect-Chosen 'blocked' 'a newer one that was made while Windows was on hides the older one, as it would for a test' 'No checkpoint can start a test.*The adapter changes none of yours'
@@ -168,7 +168,7 @@ $script:step = Step 'choice' @{ Id = [string]$vmObject.Id }; $script:step.Linux 
 Assert-True ((Read-CvmBinding $room).WslName -ceq '' -and -not (Get-CvmTarget (Read-CvmBinding $room)).WslBaseline) 'None is kept as a choice'
 $script:step.Linux = 'With Linux'; $null = Step 'point' $script:step
 Assert-True ((Read-CvmBinding $room).WslName -ceq 'With Linux' -and (Get-CvmTarget (Read-CvmBinding $room)).WslBaseline.Id -eq $wslPoint.Id) 'and one with any name can be chosen for Linux'
-$wslPoint.Name = 'Agent-WSL'
+$wslPoint.Name = 'AgentWork-WSL'
 Remove-Item (Join-Path $room 'binding.json')
 Reset-Pc
 $twin = $vmObject.PSObject.Copy(); $twin.Id = [guid]::NewGuid(); $twin.Name = 'Second'
@@ -179,7 +179,7 @@ Reset-Pc
 
 # Pairing.
 $null = [IO.Directory]::CreateDirectory($home1)
-$given = @{ Id = [string]$vmObject.Id; Fresh = $true; First = $false; Fix = @('nestedVirtualization'); Point = 'Agent' }
+$given = @{ Id = [string]$vmObject.Id; Fresh = $true; First = $false; Fix = @('nestedVirtualization'); Point = 'AgentWork' }
 $script:history = @(); $script:nesting = $false
 $script:refused = 0; $script:dropped = 12
 $script:again.Enqueue((Get-Secret 'wrong again')); $script:again.Enqueue((Get-Secret 'right'))
@@ -189,7 +189,7 @@ Assert-True (@($script:said | Where-Object { $_ -like 'ask*' }).Count -eq 2) 'ea
 Assert-True ($script:refused -le 7) "two wrong passwords stay below the ten tries that lock an account ($($script:refused))"
 Assert-True (@($script:said | Where-Object { $_ -match 'ten minutes' }).Count -eq 1) 'the second question explains the lock'
 $order = @($script:effects | Where-Object { $_ -ne 'disconnect' }) -join ','
-Assert-True ($order -eq 'nesting,start,finish,shutdown,checkpoint Agent,start,shutdown') "the clean state is saved once, between two starts ($order)"
+Assert-True ($order -eq 'nesting,start,finish,shutdown,checkpoint AgentWork,start,shutdown') "the clean state is saved once, between two starts ($order)"
 $record = Read-CvmBinding $room
 Assert-True ($record.VMId -eq [string]$vmObject.Id -and $record.User -eq 'tester' -and -not $record.Lease) 'the connection is stored for the service'
 Remove-Item (Join-Path $room 'binding.json')
@@ -200,7 +200,7 @@ Reset-Pc
 $script:history = @(); $given.Fresh = $true; $given.Point = ' '; Assert-True ((Step 'pair' $given (Get-Secret 'right')).Text -match 'Enter a name for the checkpoint' -and -not $script:effects.Count) 'a checkpoint without a name is refused before anything starts'
 $given.Point = 'Clean state'; $null = Step 'pair' $given (Get-Secret 'right')
 Assert-True ($script:effects -contains 'checkpoint Clean state' -and (Read-CvmBinding $room).BaselineName -ceq 'Clean state') 'the first checkpoint gets the name that the user typed'
-Remove-Item (Join-Path $room 'binding.json'); $given.Fresh = $false; $given.Point = 'Agent'; Reset-Pc
+Remove-Item (Join-Path $room 'binding.json'); $given.Fresh = $false; $given.Point = 'AgentWork'; Reset-Pc
 $result = Step 'pair' $given (Get-Secret 'right')
 Assert-True ($result.Next -eq 'done' -and ($script:effects -notcontains 'finish') -and -not @($script:effects | Where-Object { $_ -like 'checkpoint*' })) 'an existing clean state is used as it is'
 
@@ -220,7 +220,7 @@ $record = Read-CvmBinding $room; $record.Lease = [pscustomobject]@{ Owner = $own
 Expect 'ready' 'a test in progress does not disturb a complete installation'
 Assert-True ((Step 'pair' $given (Get-Secret 'right')).Code -eq 'busy') 'a reservation made in between wins'
 $vmObject.Name = 'Renamed'
-Expect 'busy' 'a renamed, reserved VM offers recovery instead of claiming readiness' 'Lab VM.*Renamed.*free the test VM'
+Expect 'busy' 'a renamed, reserved VM offers recovery instead of claiming readiness' 'Lab VM.*Renamed.*end its test'
 Assert-True ((Read-CvmBinding $room).Lease.Run -eq $record.Lease.Run) 'diagnosis preserves the run'
 $vmObject.State = 'Running'
 Expect 'busy' 'a renamed active VM keeps its reservation' 'restore the original name'
@@ -393,7 +393,7 @@ $script:tips = @('0415:00010415')
 Assert-True ($plan.Computer -ceq 'WORK-VM-3' -and $plan.ComputerAuto) 'the computer gets the name of the VM'
 [IO.File]::WriteAllText((Join-Path $machines 'WORK-VM-3'), 'x'); Assert-True ((Step 'plan').Name -ceq 'WORK-VM-4') 'a file with the name is passed over like a folder'; Remove-Item (Join-Path $machines 'WORK-VM-3')
 $script:pc.Free = 16GB / 1KB - 1; Assert-True ((Step 'plan').Free -eq 16GB - 1KB) 'the free memory is exact'; $script:pc.Free = 16GB / 1KB
-Assert-True ($plan.Next -eq 'make' -and $plan.Name -ceq 'WORK-VM-3' -and $plan.Parent -eq $machines -and $plan.Account -ceq 'Agent' -and $plan.Checkpoint -ceq 'Agent' -and "$($plan.Least) $($plan.Start) $($plan.Most) $($plan.Free)" -eq '2 4 8 17179869184' -and "$($plan.Cores) of $($plan.Present)" -eq '4 of 12' -and $plan.Taken -contains 'work-vm') "the page suggests the next name that neither a VM nor a folder has, the account, the memory and the cores ($($plan.Name))"
+Assert-True ($plan.Next -eq 'make' -and $plan.Name -ceq 'WORK-VM-3' -and $plan.Parent -eq $machines -and $plan.Account -ceq 'Agent' -and $plan.Checkpoint -ceq 'AgentWork' -and "$($plan.Least) $($plan.Start) $($plan.Most) $($plan.Free)" -eq '2 4 8 17179869184' -and "$($plan.Cores) of $($plan.Present)" -eq '4 of 12' -and $plan.Taken -contains 'work-vm') "the page suggests the next name that neither a VM nor a folder has, the account, the memory and the cores ($($plan.Name))"
 
 $script:pc.Vmms = $false; $script:pc.Features = 'Disabled'; Assert-True ((Step 'plan').Next -eq 'enable') 'a PC without Hyper-V switches it on before the page'
 $script:pc.Vmms = $true; $script:pc.Sku = 101; Assert-True ((Step 'plan').Next -eq 'blocked') 'and Windows 11 Home learns it before the long part'; $script:pc.Sku = 48
@@ -473,7 +473,7 @@ function Connect-VMNetworkAdapter { param($VMNetworkAdapter, $VMSwitch) $script:
 $script:switches = @($ownNetwork)
 function New-One([hashtable] $More = @{}) {
     $script:effects.Clear(); $script:said.Clear(); $script:registered = @($vmObject); $script:made = $null
-    $wanted = @{ Checkpoint = 'Agent'; File = $windowsFile; Name = 'Test bench'; Parent = $machines; Least = 2; Start = 4; Most = 8; Cores = 4 }
+    $wanted = @{ Checkpoint = 'AgentWork'; File = $windowsFile; Name = 'Test bench'; Parent = $machines; Least = 2; Start = 4; Most = 8; Cores = 4 }
     foreach ($key in $More.Keys) { $wanted[$key] = $More[$key] }
     # What the run before made. A folder of the user has another content.
     if (Test-Path (Join-Path $machines 'Test bench/Windows.vhdx')) { Remove-Item -Recurse (Join-Path $machines 'Test bench') }
@@ -533,7 +533,7 @@ $realBinding = ${function:New-CvmBinding}
 function New-CvmBinding { throw 'end of this part' }
 function Get-CvmCandidate { @{} }
 $realCheckpoint = ${function:Save-PrepareCheckpoint}
-function Save-PrepareCheckpoint { param($Id, $Point) if ($Point -cne 'Agent') { throw "Wrong name: $Point" }; Note "checkpoint with network '$($script:made.Switch)'" }
+function Save-PrepareCheckpoint { param($Id, $Point) if ($Point -cne 'AgentWork') { throw "Wrong name: $Point" }; Note "checkpoint with network '$($script:made.Switch)'" }
 $result = New-One
 $order = @($script:effects | Where-Object { $_ -match '^(make|memory|copy|desktop|settings|network|checkpoint|disk)' }) -join '; '
 Assert-True ($order -ceq "copy 6; make Test bench in machines with 4 GB and network ''; memory True 2 to 8; desktop True, network ''; settings, network ''; network Standardswitch; checkpoint with network 'Standardswitch'; desktop False, network 'Standardswitch'; disk") "Windows is set up offline, gets its settings before the network, and its clean state has both ($order; $($result.Text))"
@@ -656,8 +656,8 @@ foreach ($state in 'Running','Off') {
     $script:slept = 0; $script:refused = 0; $script:pc.Accept = 'not yet'
     $begun = Step 'chosen' @{ Id = [string]$vmObject.Id }
     $result = Step 'pair' $begun (Get-Secret 'right')
-    $order = @($script:effects | Where-Object { $_ -in 'memory','start','finish','off False','checkpoint Agent' }) -join ','
-    Assert-True ($result.Next -eq 'done' -and $order -eq "$(if ($state -eq 'Off') { 'memory,start,' })finish,off False,checkpoint Agent,start,off False") "the setup of Windows ends before the first shutdown ($state, $order, $($result.Text))"
+    $order = @($script:effects | Where-Object { $_ -in 'memory','start','finish','off False','checkpoint AgentWork' }) -join ','
+    Assert-True ($result.Next -eq 'done' -and $order -eq "$(if ($state -eq 'Off') { 'memory,start,' })finish,off False,checkpoint AgentWork,start,off False") "the setup of Windows ends before the first shutdown ($state, $order, $($result.Text))"
     Assert-True (-not @($script:said | Where-Object { $_ -like 'ask*' }).Count -and $script:refused -gt 1 -and $script:refused -le 9) "and the right password is not called wrong meanwhile ($($script:refused))"
 }
 function Start-Sleep { param($Seconds, $Milliseconds) $script:slept += [int]$Seconds }

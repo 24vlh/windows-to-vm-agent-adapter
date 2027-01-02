@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Text.RegularExpressions;
@@ -21,7 +22,9 @@ namespace WindowsToVm
         internal sealed class Row
         {
             internal string Id = "", Name = "", Tests = "", Now = "", Memory = "", About = "", Session = "", Agent = "", Taken = "";
-            internal bool Connect, Disconnect, Free, Usable, Deleted, Making;
+            // Starts: it is off and free, so its next test needs the memory in Needs.
+            internal bool Connect, Disconnect, Free, Usable, Deleted, Making, Starts;
+            internal double Needs;
             // The sessions that wait for it, the next one first.
             internal readonly List<Waiter> Line = new List<Waiter>();
         }
@@ -31,6 +34,7 @@ namespace WindowsToVm
         internal readonly List<Row> Rows = new List<Row>();
         // Current: this window and the service have the same version.
         internal bool Current;
+        internal double Free;
         internal string Version = "", Error = "", Adapter = "", Memory = "";
 
         internal static Overview Read(Reply list, DateTime today)
@@ -47,7 +51,7 @@ namespace WindowsToVm
                     foreach (Dictionary<string, object> place in (IEnumerable)line) row.Line.Add(new Waiter { Agent = Text(place, "agent"), Session = Text(place, "session"), Since = Text(place, "since") });
             }
             object free;
-            if (list.result.TryGetValue("freeMemoryGB", out free) && Convert.ToDouble(free) > 0) now.Memory = " This PC has " + Number(free, true) + " GB of free memory.";
+            if (list.result.TryGetValue("freeMemoryGB", out free) && Convert.ToDouble(free) > 0) { now.Memory = " This PC has " + Number(free, true) + " GB of free memory."; now.Free = Convert.ToDouble(free); }
             // An update replaces both, so this window was open while it ran.
             now.Current = now.Version == Release.Version;
             now.Adapter = "Version " + now.Version + " is installed and running." + (now.Current ? "" : " This window is from version " + Release.Version + ". Close it and open it again.");
@@ -59,7 +63,7 @@ namespace WindowsToVm
             string state = Text(one, "state"), code = Text(one, "problemCode");
             var row = new Row { Id = Text(one, "id"), Name = Text(one, "vm") };
             if (row.Name.Length == 0) row.Name = "A deleted VM";
-            if (one.ContainsKey("memoryGB")) row.Memory = Number(one["memoryGB"], false) + " GB";
+            if (one.ContainsKey("memoryGB")) { row.Memory = Number(one["memoryGB"], false) + " GB"; row.Needs = Convert.ToDouble(one["memoryGB"]); }
             if (!Flag(one, "connected"))
             {
                 row.Tests = "No";
@@ -90,7 +94,7 @@ namespace WindowsToVm
                 row.Agent = agent;
                 row.Taken = since.Length == 0 ? "" : Since(since, today);
                 row.Now = "In use" + (agent.Length == 0 ? "" : " by " + agent) + (since.Length == 0 ? "" : " since " + Since(since, today));
-                row.About = "You can disconnect it when its test has finished. If that session is gone, free it.";
+                row.About = "You can disconnect it after its test. If that session is gone, end the test.";
             }
             else if (state != "Off")
             {
@@ -102,6 +106,7 @@ namespace WindowsToVm
             {
                 row.Usable = row.Disconnect = true;
                 row.Now = "Free";
+                row.Starts = true;
                 row.About = row.Name + " is free and starts each test from its clean state.";
             }
             return row;
@@ -158,6 +163,15 @@ namespace WindowsToVm
                 return (all == 1 ? (usable == 1 ? "Your VM is ready for tests." : "Your VM is not ready for tests yet.")
                       : usable == 0 ? "None of your " + all + " VMs is ready for tests yet."
                       : usable + " of your " + all + " VMs " + (usable == 1 ? "is" : "are") + " ready for tests.") + Memory;
+            if (all > 1 && usable > 0 && Free > 0)
+            {
+                // A VM in use has its memory already. The smallest ones come first, as many as fit.
+                double left = Free; int waits = 0, fits = 0;
+                foreach (var row in Rows.Where(one => one.Starts).OrderBy(one => one.Needs)) { waits++; left -= row.Needs; if (left >= 0) fits++; }
+                string has = "This PC has " + Number(Free, true) + " GB of free memory, ";
+                if (fits == waits) return has + "enough for the " + (usable == 1 ? "VM" : usable + " VMs") + " that agents can use.";
+                return "Agents can use " + usable + " of your VMs. " + has + (fits == 0 ? "not enough to start another one." : "enough for only " + fits + " more.");
+            }
             return (all == 0 ? "This PC has no VM anymore."
                   : all == 1 ? (usable == 1 ? "Agents can use your VM." : "Agents cannot use your VM yet.")
                   : usable == 0 ? "Agents cannot use any of your " + all + " VMs yet."
@@ -323,7 +337,7 @@ namespace WindowsToVm
 
         internal void First(bool hyperv)
         {
-            if (!hyperv) Show("Hyper-V is off", "Your test VMs run in Hyper-V, a part of Windows that is off on this PC. This program can switch it on. Windows asks for your approval and must restart afterwards.", Choice("Switch on Hyper-V", delegate { Ask("--hyperv"); }), Choice("Close", Close));
+            if (!hyperv) Show("Hyper-V is off", "Your test VMs run in Hyper-V, a part of Windows that is off on this PC. This program can turn it on. Windows asks for your approval and must restart afterwards.", Choice("Turn on Hyper-V", delegate { Ask("--hyperv"); }), Choice("Close", Close));
             else Show("The Windows service does not answer", "Without it, no agent can use your VMs. Repair it. Your VMs stay connected.", Choice("Repair\u2026", Repair), Choice("Uninstall\u2026", delegate { Package("uninstall"); }), Choice("Close", Close));
         }
 
@@ -548,8 +562,8 @@ namespace WindowsToVm
             good.Controls.Add(result);
             connect = Press("Connect\u2026", "Lets agents use this VM for tests. You enter the account and the password of its Windows.", delegate { Act("--connect " + Selected.Id, Selected.Name + " is ready.", Now); });
             disconnect = Press("Disconnect\u2026", "Takes this VM away from all agents and deletes its saved password. The VM itself stays in Hyper-V.", delegate { Act("--disconnect " + Selected.Id, Selected.Name + " is no longer for tests.", ""); });
-            points = Press("Checkpoint\u2026", "Chooses the saved state of Windows that every test in this VM starts from.", delegate { Act("--checkpoint " + Selected.Id, "The next test in " + Selected.Name + " starts from your choice.", ""); });
-            free = Press("Free\u2026", "Ends a test whose session is gone, so that other agents can use this VM. You can save its files first.", delegate { Act("--free " + Selected.Id, "", ""); });
+            points = Press("Choose checkpoint\u2026", "Chooses the saved state of Windows that every test in this VM starts from.", delegate { Act("--checkpoint " + Selected.Id, "The next test in " + Selected.Name + " starts from your choice.", ""); });
+            free = Press("End test\u2026", "Ends a test whose session is gone, so that other agents can use this VM. You can save its files first.", delegate { Act("--free " + Selected.Id, "", ""); });
             queue = Press("Queue\u2026", "Shows which session uses each VM and who waits for it.", Queue);
             stop = Press("Stop creating\u2026", "Stops creating this VM and removes it again. Your other VMs stay as they are.", Stop);
             make = Press("Create new VM", "Creates a VM in Hyper-V, installs Windows 11 in it and lets agents use it.", Make);
@@ -849,7 +863,7 @@ namespace WindowsToVm
             bool settled = known && now.Current;
             list.Visible = !none;
             about.Visible = !none;
-            if (none) status.Text = "This PC has no VM yet. Agents test Windows programs in one, away from your own Windows.\n\nThis program creates it for you. That needs a Windows 11 file (ISO) from Microsoft, 60 GB of disk space and about 20 minutes.";
+            if (none) status.Text = "This PC has no VM yet. Agents test Windows programs in one or more, away from your own Windows.\n\nThis program creates it for you. That needs a Windows 11 file (ISO) from Microsoft, 60 GB of disk space and about 20 minutes.";
             else if (known) status.Text = now.Rows.Count == 0 ? "Agents can use it when it is ready." : now.Status(made == null || now.Rows.Exists(delegate(Overview.Row one) { return one.Name == made.Name; }) ? 0 : 1, side == null || side.Title.Length == 0);
             if (stale) status.Text = "The adapter does not answer at this moment. This list is from " + fresh.ToString("HH:mm", CultureInfo.InvariantCulture) + ".";
             about.Text = child != null || asking ? "Go on in the window that opened." : row.Making || !known ? row.About : now.Use(row, names);

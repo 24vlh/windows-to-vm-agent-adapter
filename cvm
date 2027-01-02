@@ -20,7 +20,7 @@ fi
 action=${1:-status}
 case "${action,,}" in
     service|rights|free)
-        printf '%s\n' '{"ok":false,"code":"operator_only","message":"Only the user can do this, on the Windows PC. To end an abandoned test, they open Windows to VM Agent Adapter from the Start menu, select the VM and choose Free."}'
+        printf '%s\n' '{"ok":false,"code":"operator_only","message":"Only the user can do this, on the Windows PC. To end an abandoned test, they open Windows to VM Agent Adapter from the Start menu, select the VM and choose End test."}'
         exit 1 ;;
 esac
 # These two agents give every command the ID of its session. Any other agent, and a

@@ -25,21 +25,21 @@ function Get-PrepareHost {
     $features = @(Get-WindowsOptionalFeature -Online | Where-Object FeatureName -in @('Microsoft-Hyper-V-All','Microsoft-Hyper-V-Management-PowerShell','Microsoft-Hyper-V-Hypervisor'))
     if (-not $features.Count) { return New-Step 'blocked' 'Hyper-V is not available' 'This edition of Windows has no Hyper-V. The adapter needs Windows 11 Pro, Enterprise or Education.' }
     if (@($features | Where-Object { [string]$_.State -match 'Pending' }).Count -or -not @($features | Where-Object { [string]$_.State -ne 'Enabled' }).Count) {
-        return New-Step 'restart' 'Restart this PC' 'Hyper-V is switched on, but Windows must restart to finish. Save your work first. Then open this program again from the Start menu.'
+        return New-Step 'restart' 'Restart this PC' 'Hyper-V is turned on, but Windows must restart to finish. Save your work first. Then open this program again from the Start menu.'
     }
     $ready = (Get-CimInstance Win32_ComputerSystem).HypervisorPresent -or @(Get-CimInstance Win32_Processor | Where-Object VirtualizationFirmwareEnabled).Count
     if (-not $ready) {
-        return New-Step 'blocked' 'Virtualization is off' 'Switch on virtualization in this PC''s startup settings (BIOS or UEFI). It is named Intel VT-x, AMD-V or SVM. Then try again.'
+        return New-Step 'blocked' 'Virtualization is off' 'Turn on virtualization in this PC''s startup settings (BIOS or UEFI). It is named Intel VT-x, AMD-V or SVM. Then try again.'
     }
-    return New-Step 'enable' 'Switch on Hyper-V' 'The test VM runs in Hyper-V, a part of Windows that is off on this PC. Windows must restart afterwards.'
+    return New-Step 'enable' 'Turn on Hyper-V' 'The test VM runs in Hyper-V, a part of Windows that is off on this PC. Windows must restart afterwards.'
 }
 
 # What the adapter may correct by itself, before the clean state is saved.
 $script:PrepareRepairs = 'nestedVirtualization','automaticCheckpointsOff','checkpointsEnabled','mediaEjected'
 $script:PrepareAdvice = @{
     generation2 = 'It is an old Generation 1 VM. Create a new one.'
-    secureBoot = 'Switch on Secure Boot.'
-    virtualTpm = 'Switch on the Trusted Platform Module.'
+    secureBoot = 'Turn on Secure Boot.'
+    virtualTpm = 'Turn on the Trusted Platform Module.'
     nestedVirtualization = 'Virtualization inside the VM is off.'
     singleVirtualDisk = 'It must have exactly one virtual disk.'
     mediaEjected = 'Its DVD drive still holds a file.'
@@ -145,7 +145,7 @@ function Get-PrepareRepair($VM, $Record) {
     # operations, even when a reservation prevents automatic repair.
     if ($VM.Name -cne $Record.Name) {
         if ($Record.Lease) {
-            return New-Step 'busy' 'A test VM is in use' "The test VM ""$($Record.Name)"" was renamed to ""$($VM.Name)"" while reserved. If the session is still active, restore the original name. If it has ended, free the test VM under its old name, then try again." @{ Id = [string]$VM.Id }
+            return New-Step 'busy' 'A test VM is in use' "The test VM ""$($Record.Name)"" was renamed to ""$($VM.Name)"" while reserved. If the session is still active, restore the original name. If it has ended, end its test under its old name, then try again." @{ Id = [string]$VM.Id }
         }
         if ([string]$VM.State -ne 'Off') {
             return New-Step 'blocked' 'The VM needs a change' "The test VM ""$($Record.Name)"" was renamed to ""$($VM.Name)"". Save your work and shut it down before reconnecting it." @{ Id = [string]$VM.Id }
@@ -1044,7 +1044,7 @@ function Invoke-CvmPrepare($Root, [string] $Step, [hashtable] $Given, [pscredent
             'look' { return Get-PrepareStep $Root @($Given['Skip']) $Repair $ReadStatus }
             'enable' {
                 $null = Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All -All -NoRestart
-                return New-Step 'restart' 'Restart this PC' 'Hyper-V is switched on. Windows must restart to finish. Save your work first. Then open this program again from the Start menu.'
+                return New-Step 'restart' 'Restart this PC' 'Hyper-V is turned on. Windows must restart to finish. Save your work first. Then open this program again from the Start menu.'
             }
             'plan' {
                 $missing = Get-PrepareHost

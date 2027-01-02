@@ -89,21 +89,21 @@ assert call("install", files=one)["version"] == "1.0.0", "a repeat changes nothi
 assert call("check")["version"] == ""
 current = {name: (root / name).read_bytes() for name in linux.REQUIRED}
 missing = {k: v for k, v in current.items() if k != "src/names.py"}
-assert "required Linux part" in call("install", "1.0.1", missing)["error"]
+assert "required Linux part" in call("install", "1.1.0", missing)["error"]
 assert (folder / "cvm").read_bytes() == one["cvm"]
 windows = scratch / "mock.exe"
-windows.write_bytes(client("1.0.1"))
+windows.write_bytes(client("1.1.0"))
 windows.chmod(0o755)
 (scratch / "shell/cmd.exe").write_text("#!/bin/sh\necho mock\n")
 (scratch / "shell/wslpath").write_text('#!/bin/sh\nprintf "%s\\n" "$MOCK_WINDOWS"\n')
 os.environ["MOCK_WINDOWS"] = str(windows)
-assert call("install", "1.0.1", current)["version"] == "1.0.1"
+assert call("install", "1.1.0", current)["version"] == "1.1.0"
 assert all((folder / name).read_bytes() == data for name, data in current.items())
-assert call("check")["version"] == "1.0.1"
+assert call("check")["version"] == "1.1.0"
 assert "src/names.py" in json.loads((folder / linux.MARK).read_text())["files"]
 (folder / "src/names.py").unlink()
 assert call("check")["version"] == "" and call("names", sessions=["a"]) == {"names": {}}
-assert call("install", "1.0.1", current)["version"] == "1.0.1"
+assert call("install", "1.1.0", current)["version"] == "1.1.0"
 (home / ".codex").mkdir()
 (home / ".codex/session_index.jsonl").write_text('{"id": "a", "thread_name": "Library"}\n')
 assert call("names", sessions=["a", "b"]) == {"names": {"a": "Library"}}

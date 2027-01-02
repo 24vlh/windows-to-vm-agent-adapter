@@ -109,20 +109,20 @@ try {
     $all = $used + (New-Vm 'WORK-VM-3' @{}) + @{ vm = 'Office'; id = [guid]::NewGuid().ToString(); connected = $false; state = 'Off'; memoryGB = 8 }
     $form = New-Main (Read-Overview $all) $linux
     $main = Get-Main $form; Save-Page $form '1-main'
-    Assert ($main.Status -ceq 'Agents can use 3 of your 4 VMs. This PC has 18 GB of free memory.') "the window counts the VMs ($($main.Status))"
+    Assert ($main.Status -ceq 'This PC has 18 GB of free memory, enough for the 3 VMs that agents can use.') "the window counts the VMs ($($main.Status))"
     Assert (($main.Rows -join '; ') -ceq 'WORK-VM | Yes | In use by Claude Code since 20:21 |  | 4 GB; WORK-VM-2 | Yes | In use by Codex since 29 December, 19:00 |  | 4 GB; WORK-VM-3 | Yes | Free |  | 4 GB; Office | No | Off |  | 8 GB') "every VM has a row ($($main.Rows -join '; '))"
     Assert ($main.Adapter -ceq "Version $mine is installed and running.`nCodex and Claude Code are connected in Ubuntu.") 'the window says what is installed'
-    Assert ($main.Buttons -ceq 'Create new VM, Connect (off), Disconnect (off), Checkpoint (off), Free, Queue, Details, Uninstall, Close' -and $main.About -match '^WORK-VM is in use by Claude Code, session aaaaaaaa\.') "a VM in use can only be freed ($($main.Buttons))"
+    Assert ($main.Buttons -ceq 'Create new VM, Connect (off), Disconnect (off), Choose checkpoint (off), End test, Queue, Details, Uninstall, Close' -and $main.About -match '^WORK-VM is in use by Claude Code, session aaaaaaaa\.') "a VM in use can only be freed ($($main.Buttons))"
     $zoom = $form.GetType().GetProperty('Zoom', $hidden).GetValue($form, $null)
     $wide = 0; foreach ($column in $main.List.Columns) { $wide += $column.Width }
     Assert ($main.List.Width -ge 780 * $zoom - 2 -and $wide -lt $main.List.ClientSize.Width -and $main.List.ClientSize.Height -ge 7 * [int](22 * $zoom)) "the list has room for its columns and six VMs at $([int](100 * $zoom)) %"
     Select-Vm $form 'Office'
     $main = Get-Main $form; Save-Page $form '2-main-other'
-    Assert ($main.Buttons -match '^Create new VM, Connect, Disconnect \(off\), Checkpoint \(off\), Free \(off\), Queue, Details' -and $main.About -match 'Connect it only if it holds none of your own files') 'a VM that is not for tests can be connected'
+    Assert ($main.Buttons -match '^Create new VM, Connect, Disconnect \(off\), Choose checkpoint \(off\), End test \(off\), Queue, Details' -and $main.About -match 'Connect it only if it holds none of your own files') 'a VM that is not for tests can be connected'
     $tall = $form.Height
     Select-Vm $form 'WORK-VM-3'
     $main = Get-Main $form
-    Assert ($main.Buttons -match '^Create new VM, Connect \(off\), Disconnect, Checkpoint, Free \(off\)' -and $form.Height -eq $tall) "a free one can be disconnected, and the window keeps its size ($($main.Buttons), $($form.Height) of $tall)"
+    Assert ($main.Buttons -match '^Create new VM, Connect \(off\), Disconnect, Choose checkpoint, End test \(off\)' -and $form.Height -eq $tall) "a free one can be disconnected, and the window keeps its size ($($main.Buttons), $($form.Height) of $tall)"
     # The list is read again and again. The selection stays on its VM.
     Invoke-Hidden $form 'Take' @((Read-Overview (@(New-Vm 'A new one' @{}) + $all[2..3])))
     $main = Get-Main $form
@@ -148,7 +148,7 @@ try {
     Invoke-Hidden $form 'Call' @((New-Names @{ 'aaaaaaaa-0000-4000-8000-000000000001' = 'Pictures of the installer'; 'cccccccc-0000-4000-8000-000000000003' = 'Release of the library' }))
     Select-Vm $form 'WORK-VM'; $main = Get-Main $form; Save-Page $form '8-main-waiting'
     Assert (($main.List.Items | ForEach-Object { $_.SubItems[3].Text }) -join ',' -ceq '2,,1,') 'the list counts who waits for each VM'
-    Assert ($main.About -ceq "WORK-VM is in use by $([char]0x201C)Pictures of the installer$([char]0x201D) in Claude Code. $([char]0x201C)Release of the library$([char]0x201D) in Codex goes next, and one more waits. You can disconnect it when its test has finished. If that session is gone, free it.") "a VM in use names who has it and who goes next ($($main.About))"
+    Assert ($main.About -ceq "WORK-VM is in use by $([char]0x201C)Pictures of the installer$([char]0x201D) in Claude Code. $([char]0x201C)Release of the library$([char]0x201D) in Codex goes next, and one more waits. You can disconnect it after its test. If that session is gone, end the test.") "a VM in use names who has it and who goes next ($($main.About))"
     Assert ($form.Height -eq $tall) "and the window keeps its size ($($form.Height) of $tall)"
     Select-Vm $form 'WORK-VM-3'; Assert ((Get-Main $form).About -match 'clean state\. My Agent 2, session eeeeeeee goes next\.$') 'a free VM names who may take it first'
     $window = New-Window 'QueueWindow' @(); $table = $window.GetType().GetField('Lines', $hidden).GetValue($window)
@@ -175,13 +175,13 @@ try {
     Set-Hidden $form 'since' ([datetime]::Now.AddMinutes(-3.5)); Invoke-Hidden $form 'Progress' @()
     $main = Get-Main $form; Save-Page $form '3-main-making'
     Assert ($main.Rows[3] -ceq 'WORK-VM-4 | Soon | Being created: copying Windows, 45 %, 3 minutes |  | 4 GB' -and $main.Rows[4] -match '^Office') "its row says how far it is ($($main.Rows[3]))"
-    Assert ($main.Status -match '3 of your 5 VMs' -and $main.List.SelectedItems[0].Text -eq 'WORK-VM-4' -and $main.About -match 'Stopping removes it again') 'it counts and is selected'
+    Assert ($main.Status -ceq 'This PC has 14 GB of free memory, enough for the 3 VMs that agents can use.' -and $main.List.SelectedItems[0].Text -eq 'WORK-VM-4' -and $main.About -match 'Stopping removes it again') "it is selected, and agents cannot use it yet ($($main.Status))"
     Assert ($main.Buttons -ceq 'Create new VM (off), Queue, Stop creating, Details, Uninstall (off), Close' -and $form.Enabled) "it can be stopped, and the window can be closed ($($main.Buttons))"
     Select-Vm $form 'WORK-VM'
-    Assert ((Get-Main $form).Buttons -match '^Create new VM \(off\), Connect \(off\), Disconnect \(off\), Checkpoint \(off\), Free, Queue, Details') 'another VM can be freed meanwhile'
+    Assert ((Get-Main $form).Buttons -match '^Create new VM \(off\), Connect \(off\), Disconnect \(off\), Choose checkpoint \(off\), End test, Queue, Details') 'another VM can be freed meanwhile'
     Invoke-Hidden $form 'Take' @((Read-Overview ($all + @{ vm = 'WORK-VM-4'; id = [guid]::NewGuid().ToString(); connected = $false; state = 'Running'; memoryGB = 4 })))
     $main = Get-Main $form
-    Assert (@($main.Rows -match '^WORK-VM-4').Count -eq 1 -and $main.Status -match '3 of your 5 VMs') 'Hyper-V knows the new VM too, and it has one row'
+    Assert (@($main.Rows -match '^WORK-VM-4').Count -eq 1 -and $main.Status -match 'enough for the 3 VMs that agents can use') 'Hyper-V knows the new VM too, and it has one row'
     Hear $form (,'asks')
     $main = Get-Main $form
     Assert (-not $form.Enabled -and @($main.Rows -match 'Goes on in the other window').Count -eq 1) 'a question in the approved window comes first'
@@ -201,7 +201,7 @@ try {
     Set-Hidden $form 'done' 'WORK-VM-4 is ready.'; Set-Hidden $form 'use' 'Agents can use it now, also in sessions that are already open.'; Set-Hidden $form 'pick' 'WORK-VM-4'
     Invoke-Hidden $form 'Finish' @()
     $main = Get-Main $form; Save-Page $form '4-main-ready'
-    Assert ($main.Result -ceq 'WORK-VM-4 is ready. Agents can use it now, also in sessions that are already open.' -and $main.List.SelectedItems[0].Text -eq 'WORK-VM-4' -and $main.About -match 'starts each test from its clean state' -and $main.Status -match '4 of your 5') 'the finished VM is selected and announced'
+    Assert ($main.Result -ceq 'WORK-VM-4 is ready. Agents can use it now, also in sessions that are already open.' -and $main.List.SelectedItems[0].Text -eq 'WORK-VM-4' -and $main.About -match 'starts each test from its clean state' -and $main.Status -match 'enough for the 4 VMs that agents can use') 'the finished VM is selected and announced'
     $form.Dispose()
     $form = New-Main (Read-Overview @(New-Vm 'WORK-VM' @{})) $linux
     Set-Hidden $form 'begins' $true; Invoke-Hidden $form 'Finish' @()
@@ -212,13 +212,21 @@ try {
     Assert ([IO.File]::ReadAllText($record) -match '=== \d{4}-\d\d-\d\d' -and [IO.File]::ReadAllText($record) -match 'WORK-VM-4 is ready') 'the record keeps what was said'
     $form.Dispose()
 
+    # The line above the list, when the memory is short. WORK-VM has its memory already.
+    $short = @((New-Vm 'WORK-VM' @{ state = 'Running'; reserved = $true; agent = 'Codex'; since = '2026-12-30 20:21' }), (New-Vm 'WORK-VM-2' @{}), (New-Vm 'WORK-VM-3' @{}))
+    foreach ($case in @(8, 'This PC has 8 GB of free memory, enough for the 3 VMs that agents can use.'), @(7.9, 'Agents can use 3 of your VMs. This PC has 7.9 GB of free memory, enough for only 1 more.'), @(3, 'Agents can use 3 of your VMs. This PC has 3 GB of free memory, not enough to start another one.')) {
+        $form = New-Main (Read-Overview $short $mine $case[0]) $linux; $said = (Get-Main $form).Status
+        if ($case[0] -eq 3) { Save-Page $form '6-main-short' }
+        $form.Dispose(); Assert ($said -ceq $case[1]) "with $($case[0]) GB the line says what fits ($said)"
+    }
+
     # What can be wrong with a VM.
     $odd = @((New-Vm 'Renamed' @{ problem = 'x'; problemCode = 'vm_changed' }), (New-Vm 'Broken' @{ problem = 'x'; problemCode = 'checks_failed' }), (New-Vm 'Linux' @{ wslCheckpoint = $true }), (New-Vm 'Busy' @{ state = 'Running' }),
              @{ vm = 'Gone'; id = [guid]::NewGuid().ToString(); connected = $true; problem = 'x'; problemCode = 'vm_lookup_failed' })
     $form = New-Main (Read-Overview $odd $mine 7.5) $linux
     $said = foreach ($one in $odd) { Select-Vm $form $one.vm; $main = Get-Main $form; "$(@($main.Rows -match "^$($one.vm)")[0]) > $(($main.Buttons -split ', ')[1..2] -join ', ')" }
     Assert (($said -join '; ') -ceq 'Renamed | Yes | Needs attention |  | 4 GB > Connect, Disconnect; Broken | Yes | Needs attention |  | 4 GB > Connect, Disconnect; Linux | Yes | Free |  | 4 GB > Connect (off), Disconnect; Busy | Yes | On |  | 4 GB > Connect (off), Disconnect; Gone | Yes | Deleted in Hyper-V |  |  > Connect (off), Disconnect') "each has its own way out ($($said -join '; '))"
-    Assert ($main.Status -ceq 'Agents can use 2 of your 4 VMs. This PC has 7.5 GB of free memory.') "and only good ones count ($($main.Status))"
+    Assert ($main.Status -ceq 'This PC has 7.5 GB of free memory, enough for the 2 VMs that agents can use.') "and only good ones count ($($main.Status))"
     Save-Page $form '6-main-problems'
     Set-Hidden $form 'side' (New-Linux 'Ubuntu needs attention.' 'Ubuntu needs attention'); Invoke-Hidden $form 'Follow' @()
     Assert ((Get-Main $form).Buttons -match 'Details, Uninstall, Connect agents, Close') 'a missing Linux part has a button of its own'
@@ -229,7 +237,7 @@ try {
     Assert ($one.GetType().GetMethod('Status', $hidden).Invoke($one, [object[]]@(0, $false)) -match '^Your VM is ready for tests\.' -and $one.GetType().GetMethod('Status', $hidden).Invoke($one, [object[]]@(1, $false)) -match '^1 of your 2 VMs is ready for tests\.') 'one VM reads as one'
     Invoke-Hidden $form 'Take' @((Read-Overview $odd '99.0.0'))
     $main = Get-Main $form
-    Assert ($main.Buttons -match '^Create new VM \(off\), Connect \(off\), Disconnect \(off\), Checkpoint \(off\), Free \(off\), Queue, Details, Uninstall, Connect agents, Close' -and $main.Adapter -match 'Version 99\.0\.0 is installed and running\. This window is from version .* open it again') 'a window that stayed open through an update changes nothing'
+    Assert ($main.Buttons -match '^Create new VM \(off\), Connect \(off\), Disconnect \(off\), Choose checkpoint \(off\), End test \(off\), Queue, Details, Uninstall, Connect agents, Close' -and $main.Adapter -match 'Version 99\.0\.0 is installed and running\. This window is from version .* open it again') 'a window that stayed open through an update changes nothing'
     $form.Dispose()
 
     # A PC without a VM.
@@ -316,7 +324,7 @@ try {
     # change, and none is pressed here.
     $form = New-Window 'MissingWindow' @($true)
     $null = Invoke-Hidden $form 'First' @($false); $page = Get-Page $form
-    Assert ((Get-Names $page) -eq 'Switch on Hyper-V, Close' -and $page.Text -match '^Hyper-V is off\n.*Windows asks for your approval and must restart') 'after the installation the program says that Hyper-V is off'
+    Assert ((Get-Names $page) -eq 'Turn on Hyper-V, Close' -and $page.Text -match '^Hyper-V is off\n.*Windows asks for your approval and must restart') 'after the installation the program says that Hyper-V is off'
     Save-Page $form 'missing-hyperv'
     $null = Invoke-Hidden $form 'First' @($true); $page = Get-Page $form
     Assert ((Get-Names $page) -eq 'Repair, Uninstall, Close' -and $page.Text -match '^The Windows service does not answer\n.*Your VMs stay connected') 'a service that does not answer can be repaired or removed'
@@ -369,14 +377,14 @@ try {
 
     # ---- After the approval ----
     $form = New-Window 'ApprovedWindow' @('--windows', '')
-    $busy = @{ Next = 'busy'; Title = 'A test VM is in use'; Text = 'An agent uses Test VM 1. Let it finish. If that session is gone, free the test VM.' }
+    $busy = @{ Next = 'busy'; Title = 'A test VM is in use'; Text = 'An agent uses Test VM 1. Let it finish. If that session is gone, end its test.' }
     Invoke-Hidden $form 'Next' @([Collections.Hashtable]$busy)
-    Assert ((Get-Names (Get-Page $form)) -eq 'Try again, Free the test VM, Close') 'a VM in use can be freed'
+    Assert ((Get-Names (Get-Page $form)) -eq 'Try again, End its test, Close') 'a VM in use can be freed'
     $busy.Id = [guid]::NewGuid().ToString(); $busy.Several = $true
     Invoke-Hidden $form 'Next' @([Collections.Hashtable]$busy)
-    Assert ((Get-Names (Get-Page $form)) -eq 'Try again, Free the test VM, Leave this VM out, Close') 'a renamed VM in use can be left out'
-    Invoke-Hidden $form 'Next' @([Collections.Hashtable]@{ Next = 'enable'; Title = 'Switch on Hyper-V'; Text = 'It is off.' })
-    Assert ((Get-Names (Get-Page $form)) -eq 'Switch on Hyper-V, Cancel') 'Hyper-V is never switched on without a yes'
+    Assert ((Get-Names (Get-Page $form)) -eq 'Try again, End its test, Leave this VM out, Close') 'a renamed VM in use can be left out'
+    Invoke-Hidden $form 'Next' @([Collections.Hashtable]@{ Next = 'enable'; Title = 'Turn on Hyper-V'; Text = 'It is off.' })
+    Assert ((Get-Names (Get-Page $form)) -eq 'Turn on Hyper-V, Cancel') 'Hyper-V is never switched on without a yes'
     Invoke-Hidden $form 'Next' @([Collections.Hashtable]@{ Next = 'damaged'; Title = 'The adapter is damaged'; Text = 'The Windows service does not start.' })
     Assert ((Get-Names (Get-Page $form)) -eq 'Repair, Cancel' -and -not (Get-Hidden $form 'Damaged')) 'a damaged program offers its repair'
     Press (Get-Page $form) 'Repair'; Assert (Get-Hidden $form 'Damaged') 'and tells the ordinary window, which starts it'
@@ -419,9 +427,9 @@ try {
     $points.Next = 'password'; Invoke-Hidden $form 'Next' @([Collections.Hashtable]$points); Assert ((Get-Names (Get-Page $form)) -eq 'Continue, Leave this VM out') 'also instead of its password'
     $form.Dispose()
     $form = New-Window 'ApprovedWindow' @('--connect', $id); $null = $form.Handle
-    $points = New-Points 'password'; $points.Remove('Points'); $points.Fresh = $true; $points.Point = 'Agent'; Invoke-Hidden $form 'Next' @([Collections.Hashtable]$points); $page = Get-Page $form
+    $points = New-Points 'password'; $points.Remove('Points'); $points.Fresh = $true; $points.Point = 'AgentWork'; Invoke-Hidden $form 'Next' @([Collections.Hashtable]$points); $page = Get-Page $form
     $named = @($page.Boxes | Where-Object AccessibleName -eq 'Checkpoint name')[0]
-    Assert ($page.Lists.Count -eq 0 -and $named.Text -ceq 'Agent' -and $page.Text -match 'The checkpoint is made now') 'a VM without checkpoints gets a name for its first one'
+    Assert ($page.Lists.Count -eq 0 -and $named.Text -ceq 'AgentWork' -and $page.Text -match 'The checkpoint is made now') 'a VM without checkpoints gets a name for its first one'
     Save-Page $form '7-first-checkpoint'
     foreach ($one in $page.Boxes) { $one.Text = 'tester' }; $named.Text = ' '; Press $page 'Continue'; Assert ((Get-Page $form).Text -match 'Enter a name for the checkpoint') 'and it cannot be empty'
     $form.Dispose()
@@ -432,7 +440,7 @@ try {
     $form = New-Window 'ApprovedWindow' @('--windows', '')
     $usualNet = 'c08cb7b8-9b3c-408e-8e30-5e16a3aeb444'; $officeNet = '11111111-2222-3333-4444-555555555555'; $labNet = '66666666-7777-8888-9999-000000000000'
     function New-Plan { @{ Next = 'make'; Title = 'Create new VM'; Text = 'Windows 11 goes on a new VM, which is then set up and connected. This takes about 20 minutes, and longer while other VMs work. You can go on working.'
-                           Name = 'WORK-VM-4'; Parent = $place; Instead = $place; Moved = ''; Taken = [string[]]@('WORK-VM','WORK-VM-2','WORK-VM-3'); Account = 'Agent'; Checkpoint = 'Agent'; Least = 2; Start = 4; Most = 8; Free = [long](7.5GB); Cores = 4; Present = 20
+                           Name = 'WORK-VM-4'; Parent = $place; Instead = $place; Moved = ''; Taken = [string[]]@('WORK-VM','WORK-VM-2','WORK-VM-3'); Account = 'Agent'; Checkpoint = 'AgentWork'; Least = 2; Start = 4; Most = 8; Free = [long](7.5GB); Cores = 4; Present = 20
                            File = ''; Files = [string[]]@(); Computer = 'WORK-VM-4'; ComputerAuto = $true; Region = 'pc'; Switch = $usualNet
                            Regions = @(@{ Id = 'pc'; Locale = 'en-US'; Keyboard = '0409:00000409'; TimeZone = 'Eastern Standard Time'; Custom = '' }, @{ Id = 'uk'; Locale = 'en-GB'; Keyboard = '0809:00000809'; TimeZone = 'GMT Standard Time'; Custom = '' })
                            Networks = @(@{ Id = $usualNet; Name = 'Default Switch'; Kind = 'Internal'; Usual = $true }, @{ Id = $officeNet; Name = 'Office'; Kind = 'External'; Usual = $false }, @{ Id = $labNet; Name = 'Lab'; Kind = 'Private'; Usual = $false }) } }

@@ -23,7 +23,7 @@ function Import-CvmHyperV {
     $module = Get-Module -ListAvailable -Name Hyper-V |
         Where-Object { $_.Path.StartsWith("$PSHOME\Modules\Hyper-V\", [StringComparison]::OrdinalIgnoreCase) } |
         Sort-Object Version -Descending | Select-Object -First 1
-    if (-not $module) { Stop-Cvm 'hyperv_unavailable' 'Hyper-V is not switched on, or its PowerShell tools are missing. Ask the user to open Windows to VM Agent Adapter from the Start menu on the PC.' }
+    if (-not $module) { Stop-Cvm 'hyperv_unavailable' 'Hyper-V is not turned on, or its PowerShell tools are missing. Ask the user to open Windows to VM Agent Adapter from the Start menu on the PC.' }
     Import-Module -Name $module.Path -ErrorAction Stop
 }
 

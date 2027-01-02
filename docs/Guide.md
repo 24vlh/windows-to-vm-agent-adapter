@@ -28,7 +28,7 @@ You need Windows 11 Pro, Enterprise or Education, 16 GB of memory and 60 GB of f
 2. **PC** Open [Microsoft's Windows 11 page](https://www.microsoft.com/en-us/software-download/windows11) and go to the section **Download Windows 11 Disk Image (ISO) for x64 devices**. Select **Windows 11 (multi-edition ISO for x64 devices)**, then your language, and download the file.
 3. **PC** Download [WindowsToVmAgentAdapter.msi](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest/download/WindowsToVmAgentAdapter.msi) and double-click it. Windows shows **Windows protected your PC**, because it does not know the file. Choose **More info**, then **Run anyway**.
 4. **PC** Choose **Install**, then **Yes** when Windows asks. Wait until the window says that the program **is installed** and choose **Open**. From now on you open it from the Start menu.
-5. **PC** On the page **Hyper-V is off**, choose **Switch on Hyper-V**, then **Yes**. Save your work and choose **Restart now**. After you sign in, open **Windows to VM Agent Adapter** from the Start menu. A PC that already has Hyper-V skips this step.
+5. **PC** On the page **Hyper-V is off**, choose **Turn on Hyper-V**, then **Yes**. Save your work and choose **Restart now**. After you sign in, open **Windows to VM Agent Adapter** from the Start menu. A PC that already has Hyper-V skips this step.
 6. **PC** Choose **Create new VM**, then **Yes**. Fill in the page as [Create a new VM](#create-a-new-vm) says, and choose **Create VM**.
 7. **PC** Wait about 20 minutes, until the window says that the VM **is ready**. The program makes the VM, installs Windows in it and saves its clean state. It shows what it does and for how long.
 8. **PC** Look at the lines at the bottom of the window. Codex and Claude Code in WSL are connected by themselves. For every other agent, and for each agent in Windows, follow [Connect another agent](#connect-another-agent).
@@ -95,7 +95,7 @@ The program makes the VM, installs Windows 11 in it and connects it. This takes 
 1. **PC** Open **Windows to VM Agent Adapter** from the Start menu and choose **Create new VM**. Choose **Yes** when Windows asks.
 2. **PC** Check **Windows 11 file**. Without one, choose the link **here** under the field: it opens Microsoft's page for the download. The program suggests a file from your **Downloads**. When it finds several, open the list and choose one. **Choose…** takes a file from any other place. After you choose one, the page says which Windows is in it.
 3. **PC** Check **VM name** and **Folder**. The program suggests the next free name, such as **WORK-VM-2**, and the folder **Hyper-V-Machines** in your **Documents**. When that drive has less than 60 GB free, it suggests a folder on the local drive with the most room and says so. The page shows the exact place and how much room it has. Change both as you like.
-4. **PC** Check **Computer name** and **Account**. Windows in the VM has this name in the network, and the account is its administrator. The computer name follows the VM name until you type another one, and **Automatic** brings that back. The account starts as **Agent**. Change both as you like. **Checkpoint name** is the name of the saved state that every test starts from.
+4. **PC** Check **Computer name** and **Account**. Windows in the VM has this name in the network, and the account is its administrator. The computer name follows the VM name until you type another one, and **Automatic** brings that back. The account starts as **Agent**. Change both as you like. **Checkpoint name** is the name of the saved state that every test starts from. It starts as **AgentWork**.
 5. **PC** Think of a password that you use nowhere else and type it twice. Write it down. You need it to sign in to the test VM yourself.
 6. **PC** Set **Processor cores**, the memory, **Region** and **Network**, or leave them as they are. The cores start at 4 and go up to what your PC has. The memory has the steps 2, 4, 6, 8 and 10 GB. Windows 11 needs at least 4 GB at the start.
 7. **PC** Choose **Create VM**. The window **VMs on this PC** shows the new VM in its list, what is done now and for how long. Go on working. Wait until the window says that the VM **is ready**. Agents can use it at once.
@@ -104,7 +104,7 @@ The program makes the VM, installs Windows 11 in it and connects it. This takes 
 
 **Processor cores.** They are shared, not taken away: your PC and several VMs can use the same ones. More cores make a build or an installation in the VM faster. When several VMs work at once, give each fewer than the PC has.
 
-**Names.** Three names can differ: the one of the VM in Hyper-V, such as **Build Lab 02**, the one of Windows in it, such as **LAB-WIN-02**, and the account, such as **Test_8**. A computer name has up to 15 letters, digits or dashes and is not the name of the account. The saved state has a name of its own, which you type in **Checkpoint name**. It starts as **Agent**.
+**Names.** Three names can differ: the one of the VM in Hyper-V, such as **Build Lab 02**, the one of Windows in it, such as **LAB-WIN-02**, and the account, such as **Test_8**. A computer name has up to 15 letters, digits or dashes and is not the name of the account. The saved state has a name of its own, which you type in **Checkpoint name**. It starts as **AgentWork**.
 
 **Windows file.** The program looks for files over 3 GB with a name such as **Win11…** or **Windows 11…**, or with **en-GB** in it. It looks in the folder that the setting `HYPERV_ISO_DIR` of Windows names, if you have set it, then in your **Downloads** and there in the folder **iso**. The first place with a file counts. Nothing is opened before you choose. A file that you have open in Windows stays open.
 
@@ -138,13 +138,13 @@ The other VMs can stay on and in use. Only the VM that you add must be off. It s
 1. **PC** Prepare a new VM first: install Windows updates, close all apps and shut it down. It needs an administrator account with a password.
 2. **PC** Open **Windows to VM Agent Adapter** from the Start menu. Select the VM in the list and choose **Connect…**. Choose **Yes** when Windows asks.
 3. **PC** Type the name of a local administrator of that VM in **Account** and its Windows password in **Password**. Enter just the name, without a computer or domain prefix. Both fields start empty each time, including after a failed attempt.
-4. **PC** Choose in **Checkpoint** the saved state that every test starts from. A VM without checkpoints has the field **Checkpoint name** instead. Type a name there or leave **Agent**. Then choose **Continue**.
+4. **PC** Choose in **Checkpoint** the saved state that every test starts from. A VM without checkpoints has the field **Checkpoint name** instead. Type a name there or leave **AgentWork**. Then choose **Continue**.
 5. **PC** Wait until the window says that the VM **is ready**. Agents can use it at once.
 
 | In the list | What it means |
 | --- | --- |
 | **Free** | The next test can take it. |
-| **In use** | An agent session has reserved it. If that session is gone, choose **Free…**. |
+| **In use** | An agent session has reserved it. If that session is gone, choose **End test…**. |
 | **On** | You have it on, or it was left on. Shut it down when you have finished in it. |
 | **Needs attention** | It was renamed, moved or changed. Choose **Connect…**. The next page says what it needs. |
 | **Deleted in Hyper-V** | Choose **Disconnect…** to take it off the list. |
@@ -155,9 +155,9 @@ A VM without checkpoints gets two things. Windows in it is made ready for tests:
 
 ## Choose another checkpoint
 
-A checkpoint is a saved state of a VM. Every test goes back to one before it starts, so all tests begin with the same clean Windows. **Checkpoint…** chooses which one. Each VM has its own choice. You can change it while the VM is free and off. It needs no password.
+A checkpoint is a saved state of a VM. Every test goes back to one before it starts, so all tests begin with the same clean Windows. **Choose checkpoint…** chooses which one. Each VM has its own choice. You can change it while the VM is free and off. It needs no password.
 
-1. **PC** Open **Windows to VM Agent Adapter** from the Start menu. Select the VM and choose **Checkpoint…**. Choose **Yes** when Windows asks.
+1. **PC** Open **Windows to VM Agent Adapter** from the Start menu. Select the VM and choose **Choose checkpoint…**. Choose **Yes** when Windows asks.
 2. **PC** Choose in **Checkpoint** where tests start. Choose in **Checkpoint with Linux** the one for tests that need Linux, or **None**.
 3. **PC** Choose **Save**. The next test starts from your choice.
 
@@ -192,12 +192,12 @@ One session can use several VMs, and several sessions can each use their own. Ea
 2. **PC** In the menu **View**, switch **Enhanced Session** off. You now see what the agent sees.
 3. **PC** Do not click or type in that window during a test. You can close it at any time.
 
-## Free a VM
+## End a test
 
-An agent gives its VM back at the end of a test. When its session is gone before that, the VM stays reserved and nobody else gets it. **Free…** ends this reservation. While a session is at work, leave its VM alone: freeing it ends the test.
+An agent gives its VM back at the end of a test. When its session is gone before that, the VM stays reserved and nobody else gets it. **End test…** ends the test of that session. The sessions that wait keep their places, and the next one can then use the VM. While a session is at work, leave its VM alone.
 
-1. **PC** Open **Windows to VM Agent Adapter** from the Start menu. Select the VM and choose **Free…**. Choose **Yes** when Windows asks.
-2. **PC** The window shows who has the VM and since when. Choose **Save files and free**. The test's files go to your **Downloads** folder as one ZIP file. Choose **Free without saving** when nobody needs them. A test without files has only the button **Free the test VM**.
+1. **PC** Open **Windows to VM Agent Adapter** from the Start menu. Select the VM and choose **End test…**. Choose **Yes** when Windows asks.
+2. **PC** The window shows who has the VM and since when. Choose **Save files and end test**. The test's files go to your **Downloads** folder as one ZIP file. Choose **End without saving** when nobody needs them. A test without files has only the button **End test**.
 3. **PC** Wait for **The test VM is free**.
 
 ## After a restart of the PC
@@ -209,13 +209,13 @@ A test that was running keeps its files.
 
 ## Add a saved state with WSL
 
-Some tests need Linux inside the VM. You make a second saved state for them, once. All other tests still start from the usual one. No test changes or deletes your saved state. Each VM has its own, so do this in every VM that needs it. The steps use the VM **WORK-VM** and its checkpoint **Agent** as the example.
+Some tests need Linux inside the VM. You make a second saved state for them, once. All other tests still start from the usual one. No test changes or deletes your saved state. Each VM has its own, so do this in every VM that needs it. The steps use the VM **WORK-VM** and its checkpoint **AgentWork** as the example.
 
-1. **PC** Check that no test is running. Open **Hyper-V Manager** and click the name of your PC on the left. Click **WORK-VM** in the list. Right-click the checkpoint **Agent** and choose **Apply**. Choose **Apply** again when it asks.
+1. **PC** Check that no test is running. Open **Hyper-V Manager** and click the name of your PC on the left. Click **WORK-VM** in the list. Right-click the checkpoint **AgentWork** and choose **Apply**. Choose **Apply** again when it asks.
 2. **PC** Right-click the VM and choose **Start**. Double-click it to open its window.
 3. **VM** Install WSL and your Linux. Open Linux once. A prompt means that it works.
 4. **VM** Close all apps. Choose **Start**, **Power**, **Shut down**.
-5. **PC** Wait until Hyper-V Manager shows **Off**. Right-click the VM and choose **Checkpoint**. Right-click the new checkpoint, choose **Rename** and type **Agent-WSL**, which is the name of the usual checkpoint with **-WSL** behind it.
+5. **PC** Wait until Hyper-V Manager shows **Off**. Right-click the VM and choose **Checkpoint**. Right-click the new checkpoint, choose **Rename** and type **AgentWork-WSL**, which is the name of the usual checkpoint with **-WSL** behind it.
 6. **Agent** Ask for it when a test needs it: *Use the saved state with WSL.*
 
 The adapter uses it from the next test on. To give it another name, type that name in step 5 and then [choose it](#choose-another-checkpoint) in **Checkpoint with Linux**. To change it later, follow the same steps again. The newest one with the name counts.
@@ -224,13 +224,13 @@ The adapter uses it from the next test on. To give it another name, type that na
 
 A VM that the adapter made never updates by itself. In every other VM the adapter pauses the updates for a week when a test begins, so that Windows does not restart in the middle of it. The next test starts from the clean state and begins again with the same old Windows. So renew the clean state from time to time.
 
-The steps use the VM **WORK-VM** and its checkpoint **Agent** as the example. Do the same in each test VM.
+The steps use the VM **WORK-VM** and its checkpoint **AgentWork** as the example. Do the same in each test VM.
 
-1. **PC** Check that no test is running. Open **Hyper-V Manager** and click the name of your PC on the left. Click **WORK-VM** in the list. Right-click the checkpoint **Agent** and choose **Apply**. Choose **Apply** again when it asks.
+1. **PC** Check that no test is running. Open **Hyper-V Manager** and click the name of your PC on the left. Click **WORK-VM** in the list. Right-click the checkpoint **AgentWork** and choose **Apply**. Choose **Apply** again when it asks.
 2. **PC** Right-click the VM and choose **Start**. Double-click it to open its window.
 3. **VM** Open **Settings**, then **Windows Update**, and choose **Check for updates**. Install everything. Restart until nothing is left. In a VM that the adapter made, also open Edge, choose **Settings and more**, **Help and feedback**, **About Microsoft Edge**. Wait until Edge asks for a restart and choose **Restart**. Close the page with news that it may open.
 4. **VM** Close all apps. Choose **Start**, **Power**, **Shut down**.
-5. **PC** In Hyper-V Manager, right-click the VM and choose **Checkpoint**. Right-click the new checkpoint, choose **Rename** and type the same name again, here **Agent**. The newest one with this name counts. A saved state with WSL belongs to the old one, so make it again if you need it.
+5. **PC** In Hyper-V Manager, right-click the VM and choose **Checkpoint**. Right-click the new checkpoint, choose **Rename** and type the same name again, here **AgentWork**. The newest one with this name counts. A saved state with WSL belongs to the old one, so make it again if you need it.
 
 The adapter uses the new clean state from the next test on. You need not open the program.
 
@@ -257,14 +257,14 @@ The tools in your Linux go too. An entry that you made yourself for another agen
 | What | Where |
 | --- | --- |
 | The test VMs | **PC** Hyper-V Manager, in the list **Virtual Machines**. A VM that the adapter made has the name that you chose. |
-| Its clean states | **PC** Hyper-V Manager, in the list **Checkpoints**, under the names that you chose: **Agent** and **Agent-WSL** unless you changed them. |
+| Its clean states | **PC** Hyper-V Manager, in the list **Checkpoints**, under the names that you chose: **AgentWork** and **AgentWork-WSL** unless you changed them. |
 | The account in a test VM | **VM** The name and the password that you chose. In a VM that the adapter made, the name is **Agent** unless you changed it. |
 | The files of a VM that the adapter made | **PC** The folder that you chose, in a folder with the name of the VM. |
 | What the program said | **PC** The file `WindowsToVmAgentAdapter.log` in the folder `%TEMP%`. It holds the pages of the last runs, never a password. |
 | What Windows did during an installation | **PC** The newest file `MSI….LOG` in the folder `%TEMP%`. |
 | The Windows part | **PC** `C:\Program Files\Windows to VM Agent Adapter`. Windows starts it by itself as the service **WindowsToVmAgentAdapter**. The folder **Setup** in it holds the package for a repair, so you need not keep the download. After an update a file such as `cvm.before-1.0.1.exe` stays for the sessions that were open. The next update removes it. |
 | The program | **PC** The Start menu, under **Windows to VM Agent Adapter**. |
-| The files of a test that you save when you free a VM | **PC** One ZIP file in your **Downloads** folder. |
+| The files of a test that you save when you end its test | **PC** One ZIP file in your **Downloads** folder. |
 | The tools for agents in WSL | The folder `~/.local/share/windows-to-vm-agent-adapter` in your Linux. Agents know them under the name **testvm**. |
 | The tools for agents in Windows | **PC** `cvm.exe` in the program folder. |
 
@@ -277,18 +277,18 @@ The window **VMs on this PC** says itself what each VM needs. The other pages op
 | Page | What to do |
 | --- | --- |
 | **Windows 11 Pro is needed** | Your PC has Windows 11 Home. Open **Settings**, **System**, **Activation**, and change to Pro. |
-| **Hyper-V is off** | Choose **Switch on Hyper-V**. Windows restarts. Then open the program again from the Start menu. |
+| **Hyper-V is off** | Choose **Turn on Hyper-V**. Windows restarts. Then open the program again from the Start menu. |
 | **Hyper-V is not available** | Your edition of Windows has no Hyper-V. Use a PC with Windows 11 Pro, Enterprise or Education. |
-| **Virtualization is off** | Switch it on in the PC's startup settings. The page names the setting. |
+| **Virtualization is off** | Turn it on in the PC's startup settings. The page names the setting. |
 | **The VM is on** | Save your work in it. Then choose **Shut it down**. |
 | **No checkpoint can start a test** | Every checkpoint of the VM was made while Windows in it was on. In Hyper-V Manager, shut Windows in the VM down, right-click the VM and choose **Checkpoint**. Then choose **Try again**. |
 | **The VM continues from another saved state** | The page names the checkpoint that tests start from. In Hyper-V Manager, right-click it, choose **Apply**, then choose **Try again**. |
 | **Version … is already installed** | You opened the downloaded file again. Choose **Open** to see your VMs, **Repair** when something does not work, or **Uninstall…**. |
-| **An agent uses a test VM now** | An update, a repair or the removal needs the service, and the service works for an agent. Let the test finish and choose **Try again**. If its session is gone, [free the VM](#free-a-vm) first. |
+| **An agent uses a test VM now** | An update, a repair or the removal needs the service, and the service works for an agent. Let the test finish and choose **Try again**. If its session is gone, [end its test](#end-a-test) first. |
 | **The Windows service does not answer** | Choose **Repair…**. Your VMs stay connected. |
 | **Windows to VM Agent Adapter is still open** | Close the window of the program and choose **Try again**. If it creates a VM, let that finish first. When only an agent session that is open uses the tools, choose **Go on**. That session keeps the version from before until it ends. |
 | **That did not work** | The VM did not accept the account or the password. The page names the VM. Type both again. After ten wrong tries Windows locks the account. Wait ten minutes, then type the right one. |
-| **A test VM is in use** | Let the test finish and choose **Try again**. If the VM was renamed during a test, restore its previous name for the active session, or choose **Leave this VM out** to go on with the others. For an abandoned reservation, choose **Free the test VM…** and check the run before freeing it. |
+| **A test VM is in use** | Let the test finish and choose **Try again**. If the VM was renamed during a test, restore its previous name for the active session, or choose **Leave this VM out** to go on with the others. If its session is gone, choose **End its test…**. You can save the files first. |
 | **The adapter is damaged** | Choose **Repair…**. Your VMs stay connected. |
 | **The VM needs a change** | The page lists each change. Make it in Hyper-V Manager and choose **Try again**. With several VMs you can choose **Leave this VM out** and correct it later. |
 | **Another Windows user installed this** | Sign in as the Windows user who installed the adapter, and open the program there. |

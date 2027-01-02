@@ -122,7 +122,7 @@ namespace WindowsToVm
             text += " You are number " + number + " in line.";
             string place = text;
             text += " Ask again within " + Line.Keep / 60 + " minutes to keep your place, or give it up with release.";
-            if (machine.Owner.Length != 0) text += " If that session is gone, ask the user to open Windows to VM Agent Adapter from the Start menu, select the VM and choose Free.";
+            if (machine.Owner.Length != 0) text += " If that session is gone, ask the user to open Windows to VM Agent Adapter from the Start menu, select the VM and choose End test.";
             return Reply.Failure("busy", text, new { vm = machine.Name, reason = place, place = number, waiting = line.Count, session = machine.Owner, agent = machine.Agent, since = machine.Since });
         }
 

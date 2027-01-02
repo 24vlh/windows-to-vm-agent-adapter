@@ -53,7 +53,7 @@ namespace WindowsToVm
             if (!Directory.Exists(machine.Root)) return;
             using (Hold(machine.Root))
             {
-                if (Engine.Reserved(machine)) throw Coded("busy", "An agent session has reserved " + machine.Name + ". Let it finish, then try again. If that session is gone, free the test VM.");
+                if (Engine.Reserved(machine)) throw Coded("busy", "An agent session has reserved " + machine.Name + ". Let it finish, then try again. If that session is gone, end the test in the test VM.");
                 File.Delete(Path.Combine(machine.Root, "binding.json"));
             }
             Rights.Clear(machine.Root);

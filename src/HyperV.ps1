@@ -18,7 +18,7 @@ function Find-CvmMachine([string] $Name) {
 # Tests start from the checkpoint that the user chose for this VM, and tests with Linux
 # from a second one directly below it. Only the user makes, renames or applies one. The
 # first one of a VM without any is the only exception.
-$script:CvmPoint = 'Agent'
+$script:CvmPoint = 'AgentWork'
 
 # What the user chose.
 function Get-CvmNames($Binding) {

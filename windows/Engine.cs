@@ -20,7 +20,7 @@ namespace WindowsToVm
 {
     public static class Release
     {
-        public const string Version = "1.0.1";
+        public const string Version = "1.1.0";
     }
 
     public static class GuestImage

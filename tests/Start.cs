@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace WindowsToVm
 {
-    internal static class Release { internal const string Version = "1.0.1"; }
+    internal static class Release { internal const string Version = "1.1.0"; }
 
     // Starts Linux with the program's own code, as the second step of its own
     // window. The window stays hidden, and the test only looks.

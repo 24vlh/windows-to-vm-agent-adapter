@@ -346,7 +346,7 @@ namespace WindowsToVm
                     break;
                 case "enable":
                     Action enable = delegate { Do("enable", title, "This takes some minutes. Keep this window open.", null, null); };
-                    if (agreed) enable(); else Show(title, text, Choice("Switch on Hyper-V", enable), cancelled);
+                    if (agreed) enable(); else Show(title, text, Choice("Turn on Hyper-V", enable), cancelled);
                     break;
                 case "restart":
                     Restart = true;
@@ -362,7 +362,7 @@ namespace WindowsToVm
                 case "busy":
                     var ways = new List<KeyValuePair<string, Action>>();
                     ways.Add(Choice("Try again", again));
-                    ways.Add(Choice("Free the test VM\u2026", delegate { using (var free = new FreeWindow()) free.ShowDialog(this); again(); }));
+                    ways.Add(Choice("End its test\u2026", delegate { using (var free = new FreeWindow()) free.ShowDialog(this); again(); }));
                     if (several) ways.Add(leave);
                     ways.Add(Choice("Close", Close));
                     Show(title, text, ways.ToArray());

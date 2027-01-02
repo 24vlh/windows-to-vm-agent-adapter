@@ -412,7 +412,7 @@ namespace WindowsToVm
             // then only says "System error 0".
             Add("Error", 1310, "Windows cannot write this file: [3]. If an antivirus removed an earlier version, it can keep this place closed. Restart this PC and open this file again.");
             Add("Error", 1920, "The Windows service could not be started. Try again. If this stays, restart this PC and open this file again.");
-            Add("Error", 1921, "An agent uses a test VM now, so the service goes on. Let the test finish. If its session is gone, free the VM in the program. Then try again.");
+            Add("Error", 1921, "An agent uses a test VM now, so the service goes on. Let the test finish. If its session is gone, end its test in the program. Then try again.");
             Add("Error", 1722, "The program could not finish this step. Windows puts everything back as it was. The log says why.");
             Table("UIText", 1, "Key s72", "Text L255");
             foreach (var one in new[] { "bytes", "bytes", "GB", "GB", "KB", "KB", "MB", "MB", "TimeRemaining", "Time left: {[1] minutes }{[2] seconds}" }.Pairs()) Add("UIText", one.Key, one.Value);
