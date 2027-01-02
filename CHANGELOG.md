@@ -5,7 +5,7 @@
 **What is new**
 
 - A button that cannot be used now says why, when the mouse rests on it: "No test uses WORK-VM-2, so there is none to end." **Create new VM** does this too.
-- The line about memory keeps 1 GB for Windows. With 8 GB free, one VM of 4 GB can start and not two. Creating a VM always counted like this, and an agent that names no VM now does too.
+- The line about memory keeps 1 GB for Windows. With 8 GB free, one VM of 4 GB can start and not two. Creating a VM always counted like this, and an agent that names no VM now does too: with less to spare it first waits for a VM that is in use. An agent that names the free one gets it at once.
 - In high contrast the button that Enter presses has dark words on its light colour. They were white and hard to read.
 - The guide and the README say "create" wherever a new VM is meant.
 
