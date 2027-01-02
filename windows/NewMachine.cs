@@ -10,7 +10,7 @@ namespace WindowsToVm
 {
     // What a new test VM may be called, where it may lie and which account it may
     // get. The page checks this while the user can still correct it. The step that
-    // makes the VM checks it again. An empty answer means that nothing is wrong.
+    // creates the VM checks it again. An empty answer means that nothing is wrong.
     public static class NewMachine
     {
         public const string Usual = "WORK-VM";
@@ -143,8 +143,7 @@ namespace WindowsToVm
             return chosen >= LeastCores && chosen <= present ? "" : "Choose from " + LeastCores + " to " + present + " processor cores.";
         }
 
-        // Windows on this PC needs some memory for itself while the VM starts. The text
-        // never names more than is there.
+        // The text never names more than is there.
         public static string Gigabytes(long bytes) { return (Math.Floor(bytes / 107374182.4) / 10).ToString("0.#", CultureInfo.InvariantCulture) + " GB"; }
         [StructLayout(LayoutKind.Sequential)]
         struct Status { public uint Size, Load; public ulong Total, Free, PageTotal, PageFree, AddressTotal, AddressFree, Extended; }
@@ -162,7 +161,7 @@ namespace WindowsToVm
 
         public static string Fits(long free, int start)
         {
-            return free >= (long)(start + 1) << 30 ? "" : "This PC has " + Gigabytes(free) + " of free memory, and the new VM needs " + (start + 1) +
+            return HostMemory.Fits(free / (double)(1 << 30), start) ? "" : "This PC has " + Gigabytes(free) + " of free memory, and the new VM needs " + (start + HostMemory.Kept) +
                                                           " GB to start. Choose less memory at the start, shut down another VM or close programs.";
         }
 

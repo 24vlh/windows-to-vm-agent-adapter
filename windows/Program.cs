@@ -187,7 +187,7 @@ namespace WindowsToVm
         static Func<long> Unused = NewMachine.Spare;
         readonly List<string> skipped = new List<string>();
         Hashtable given;
-        // The new VM that a running step makes, as the user described it.
+        // The new VM that a running step creates, as the user described it.
         Hashtable making;
         // The one VM that the main window named.
         Hashtable one;
@@ -222,7 +222,7 @@ namespace WindowsToVm
         void End() { Done = true; Close(); }
         protected override void Broken(Exception ex) { Return(); base.Broken(ex); }
 
-        // While a VM is made, the main window shows how far it is. This one comes
+        // While a VM is created, the main window shows how far it is. This one comes
         // back when it needs an answer, when something failed, or when the main
         // window is closed.
         void Away()

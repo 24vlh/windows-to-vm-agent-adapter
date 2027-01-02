@@ -27,7 +27,7 @@ set "refs=%refs% /reference:System.Core.dll /reference:Microsoft.CSharp.dll /ref
 rem One list of scripts and sources for both programs.
 set "scripts="
 for %%n in (State HyperV Guest Lifecycle Exchange Desktop Helper Free Controller) do call :script %%n
-set "code="%~dp0Engine.cs" "%~dp0Machines.cs" "%~dp0Line.cs" "%~dp0Settings.cs" "%~dp0Client.cs" "%~dp0Protocol.cs" "%~dp0Channel.cs" "%~dp0Broker.cs" "%~dp0Rights.cs" "%~dp0Tools.cs" "%~dp0Plan.cs""
+set "code="%~dp0Engine.cs" "%~dp0Machines.cs" "%~dp0Line.cs" "%~dp0Settings.cs" "%~dp0HostMemory.cs" "%~dp0Client.cs" "%~dp0Protocol.cs" "%~dp0Channel.cs" "%~dp0Broker.cs" "%~dp0Rights.cs" "%~dp0Tools.cs" "%~dp0Plan.cs""
 rem cvm.exe is the installed program: the service, the client and the tools.
 "%framework%\csc.exe" /nologo /target:exe /platform:x64 /warnaserror+ /optimize+ /out:"%out%\cvm.exe" %refs% %scripts% ^
  /resource:"%out%\Helper.exe",Helper.exe /resource:"%~dp0Tools.json",Tools.json %code%

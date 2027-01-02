@@ -448,10 +448,11 @@ def take(service, name, runs=True):
 
 
 def fits(new, at):
-    """A begin without a name passes a VM that the user has switched on, and one that needs more memory than is free."""
+    """A begin without a name passes a VM that the user has switched on, and one that would take the memory which the PC keeps."""
     service = lab.Service(new, at, ["VM1", "VM2", "VM3"])
     a, b, c, tools = lab.Command(service), lab.session(), lab.Command(service), lab.Tools(service)
-    service.say("VM3 memory 64")
+    # The PC has 32 GB free. One that needs all of it would leave nothing for Windows, so that is too large as well.
+    service.say("VM3 memory 32")
     assert a("acquire", "-VM", "VM1")["ok"] and a("acquire", "-VM", "VM2")["ok"]
     said = tools("begin", b)[0]
     assert said.startswith("in_line: ") and service.holder("VM3") == "", said
@@ -469,6 +470,7 @@ def fits(new, at):
     tools("end", b)
     # When nothing else is left it tries the large one. Hyper-V can free more memory than the PC shows.
     take(service, other)
+    service.say("VM3 memory 64")
     said, failed = tools("begin", b)
     assert failed and said.startswith("not_enough_memory: The PC has 32 GB of free memory, and this VM needs 64 GB to start.") and said.endswith(" Nothing is reserved."), said
     assert service.holder("VM3") == "" and service.waiting("VM3") == []

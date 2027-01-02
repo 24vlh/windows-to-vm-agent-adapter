@@ -35,7 +35,7 @@ namespace WindowsToVm
         // Current: this window and the service have the same version.
         internal bool Current;
         internal double Free;
-        internal string Version = "", Error = "", Adapter = "", Memory = "";
+        internal string Version = "", Error = "", Adapter = "", Room = "";
 
         internal static Overview Read(Reply list, DateTime today)
         {
@@ -51,7 +51,7 @@ namespace WindowsToVm
                     foreach (Dictionary<string, object> place in (IEnumerable)line) row.Line.Add(new Waiter { Agent = Text(place, "agent"), Session = Text(place, "session"), Since = Text(place, "since") });
             }
             object free;
-            if (list.result.TryGetValue("freeMemoryGB", out free) && Convert.ToDouble(free) > 0) { now.Memory = " This PC has " + Number(free, true) + " GB of free memory."; now.Free = Convert.ToDouble(free); }
+            if (list.result.TryGetValue("freeMemoryGB", out free) && Convert.ToDouble(free) > 0) { now.Room = " This PC has " + Number(free, true) + " GB of free memory."; now.Free = Convert.ToDouble(free); }
             // An update replaces both, so this window was open while it ran.
             now.Current = now.Version == Release.Version;
             now.Adapter = "Version " + now.Version + " is installed and running." + (now.Current ? "" : " This window is from version " + Release.Version + ". Close it and open it again.");
@@ -153,7 +153,7 @@ namespace WindowsToVm
             return all;
         }
 
-        // The first line of the window. A VM that is being made counts already.
+        // The first line of the window. A VM that is being created counts already.
         // Without its Linux part no agent reaches a VM, so then only the VMs are ready.
         internal string Status(int more, bool linux)
         {
@@ -162,20 +162,20 @@ namespace WindowsToVm
             if (!linux && all > 0)
                 return (all == 1 ? (usable == 1 ? "Your VM is ready for tests." : "Your VM is not ready for tests yet.")
                       : usable == 0 ? "None of your " + all + " VMs is ready for tests yet."
-                      : usable + " of your " + all + " VMs " + (usable == 1 ? "is" : "are") + " ready for tests.") + Memory;
+                      : usable + " of your " + all + " VMs " + (usable == 1 ? "is" : "are") + " ready for tests.") + Room;
             if (all > 1 && usable > 0 && Free > 0)
             {
                 // A VM in use has its memory already. The smallest ones come first, as many as fit.
-                double left = Free; int waits = 0, fits = 0;
-                foreach (var row in Rows.Where(one => one.Starts).OrderBy(one => one.Needs)) { waits++; left -= row.Needs; if (left >= 0) fits++; }
-                string has = "This PC has " + Number(Free, true) + " GB of free memory, ";
-                if (fits == waits) return has + "enough for the " + (usable == 1 ? "VM" : usable + " VMs") + " that agents can use.";
-                return "Agents can use " + usable + " of your VMs. " + has + (fits == 0 ? "not enough to start another one." : "enough for only " + fits + " more.");
+                double sum = 0; int waits = 0, fits = 0;
+                foreach (var row in Rows.Where(one => one.Starts).OrderBy(one => one.Needs)) { waits++; sum += row.Needs; if (HostMemory.Fits(Free, sum)) fits++; }
+                string has = "This PC has " + Number(Free, true) + " GB of free memory";
+                if (fits == waits) return has + ", enough for the " + (usable == 1 ? "VM" : usable + " VMs") + " that agents can use.";
+                return "Agents can use " + usable + " of your VMs. " + has + " and keeps " + HostMemory.Kept + " GB for Windows, " + (fits == 0 ? "not enough to start another one." : "enough for only " + fits + " more.");
             }
             return (all == 0 ? "This PC has no VM anymore."
                   : all == 1 ? (usable == 1 ? "Agents can use your VM." : "Agents cannot use your VM yet.")
                   : usable == 0 ? "Agents cannot use any of your " + all + " VMs yet."
-                  : "Agents can use " + usable + " of your " + all + " VMs.") + Memory;
+                  : "Agents can use " + usable + " of your " + all + " VMs.") + Room;
         }
 
         static string Text(Dictionary<string, object> one, string name) { object value; return one.TryGetValue(name, out value) ? value as string ?? "" : ""; }
@@ -481,7 +481,7 @@ namespace WindowsToVm
         }
     }
 
-    // A row changes every few seconds while a VM is made, and must not flicker.
+    // A row changes every few seconds while a VM is created, and must not flicker.
     internal sealed class Table : ListView { internal Table() { DoubleBuffered = true; } }
 
     // Every VM of this PC and what can be done with it. Runs as the ordinary user.
@@ -507,7 +507,7 @@ namespace WindowsToVm
         // What the user calls the sessions. The window that shows the queue is open or null.
         Dictionary<string, string> names;
         QueueWindow line;
-        // The approved window with a question, and the one that makes a VM out of sight.
+        // The approved window with a question, and the one that creates a VM out of sight.
         Approved child, maker;
         Report report;
         Overview.Row made;
@@ -607,14 +607,39 @@ namespace WindowsToVm
 
         static Label Words(int below) { return new Label { AutoSize = true, MaximumSize = new Size(Wide, 0), Margin = new Padding(0, 0, 0, below), UseMnemonic = false }; }
 
-        // about: what the button does, for the mouse and for a screen reader.
+        // about: what the button does, for the mouse and for a screen reader. Allow puts the
+        // reason in its place while the button is off.
         Button Press(string text, string about, Action action)
         {
             var button = new Button { Text = text, AutoSize = true, MinimumSize = new Size(88, 28), Padding = new Padding(8, 0, 8, 0), Margin = new Padding(0, 0, 8, 0), UseVisualStyleBackColor = true,
-                                      AccessibleDescription = about };
+                                      AccessibleDescription = about, Tag = about };
             button.Click += delegate { if (!StepWindow.Starting) action(); };
             tips.SetToolTip(button, about);
             return button;
+        }
+
+        // A button is off only for a reason, and the reason is what it then says. Empty: it is on.
+        void Allow(Button button, string reason)
+        {
+            button.Enabled = reason.Length == 0;
+            string say = button.Enabled ? (string)button.Tag : reason;
+            if (button.AccessibleDescription == say) return;
+            button.AccessibleDescription = say;
+            tips.SetToolTip(button, say);
+        }
+
+        // Windows tells a button that is off nothing about the mouse. The panel below it hears it.
+        void Hints(Control panel)
+        {
+            Control over = null;
+            panel.MouseMove += delegate(object sender, MouseEventArgs e)
+            {
+                var at = panel.GetChildAtPoint(e.Location, GetChildAtPointSkip.Invisible);
+                if (at == over) return;
+                over = at;
+                if (at == null || at.Enabled) tips.Hide(panel); else tips.Show(at.AccessibleDescription, panel, at.Left, at.Bottom + 4, tips.AutoPopDelay);
+            };
+            panel.MouseLeave += delegate { over = null; tips.Hide(panel); };
         }
 
         // The button that most people open this window for. In a high contrast theme it keeps
@@ -643,7 +668,7 @@ namespace WindowsToVm
         }
 
         // One control on the left, one on the right.
-        static Control Across(Control left, Control right, int below)
+        Control Across(Control left, Control right, int below)
         {
             var row = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, RowCount = 1, MinimumSize = new Size(Wide, 0), Margin = new Padding(0, 0, 0, below) };
             row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -653,6 +678,7 @@ namespace WindowsToVm
             right.Margin = Padding.Empty;
             right.Anchor = AnchorStyles.Right | AnchorStyles.Top;
             row.Controls.Add(right, 1, 0);
+            Hints(row);
             return row;
         }
 
@@ -661,16 +687,7 @@ namespace WindowsToVm
         {
             var left = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Margin = Padding.Empty };
             left.Controls.AddRange(others);
-            // Windows tells a button that is off nothing about the mouse. The panel below it hears it.
-            Control over = null;
-            left.MouseMove += delegate(object sender, MouseEventArgs e)
-            {
-                var at = left.GetChildAtPoint(e.Location);
-                if (at == over) return;
-                over = at;
-                if (at == null || at.Enabled) tips.Hide(left); else tips.Show(at.AccessibleDescription, left, at.Left, at.Bottom + 4, tips.AutoPopDelay);
-            };
-            left.MouseLeave += delegate { over = null; tips.Hide(left); };
+            Hints(left);
             return Across(left, last, below);
         }
 
@@ -858,9 +875,10 @@ namespace WindowsToVm
         {
             Control at = ActiveControl;
             SuspendLayout();
-            bool known = now != null, none = known && now.Rows.Count == 0 && made == null, still = made == null && side != null;
+            bool known = now != null, none = known && now.Rows.Count == 0 && made == null;
             var row = Selected;
-            bool settled = known && now.Current;
+            // Why nothing can be chosen here, whichever VM it is.
+            string wait = !known ? "The list is still being read." : !now.Current ? "This window is from another version. Close it and open it again." : row.Name.Length == 0 ? "Choose a VM in the list first." : "";
             list.Visible = !none;
             about.Visible = !none;
             if (none) status.Text = "This PC has no VM yet. Agents test Windows programs in one or more, away from your own Windows.\n\nThis program creates it for you. That needs a Windows 11 file (ISO) from Microsoft, 60 GB of disk space and about 20 minutes.";
@@ -871,15 +889,16 @@ namespace WindowsToVm
             stop.Visible = row.Making;
             connect.Visible = disconnect.Visible = points.Visible = free.Visible = !none && !row.Making;
             queue.Visible = !none && known && now.Rows.Exists(delegate(Overview.Row one) { return one.Tests == "Yes"; });
-            stop.Enabled = row.Making && !stopping && !asking;
-            connect.Enabled = settled && row.Connect;
-            disconnect.Enabled = settled && row.Disconnect;
-            points.Enabled = settled && row.Disconnect && !row.Deleted;
-            free.Enabled = settled && row.Free;
-            make.Enabled = settled && made == null;
-            details.Enabled = known;
+            string gone = row.Name + " is not on this PC anymore.", unknown = row.Name + " is not connected. ", busy = "A test uses " + row.Name + ". ";
+            Allow(stop, stopping ? "It is being removed already." : asking ? "Answer the question in the other window first." : "");
+            Allow(connect, wait.Length != 0 ? wait : row.Connect ? "" : row.Deleted ? gone : row.Name + " is connected already.");
+            Allow(disconnect, wait.Length != 0 ? wait : row.Disconnect ? "" : row.Free ? busy + "You can disconnect it afterwards." : unknown + "There is nothing to take away from agents.");
+            Allow(points, wait.Length != 0 ? wait : row.Deleted ? gone : row.Disconnect ? "" : row.Free ? busy + "You can choose another checkpoint afterwards." : unknown + "You choose its checkpoint when you connect it.");
+            Allow(free, wait.Length != 0 ? wait : row.Free ? "" : row.Deleted ? gone : row.Connect && row.Disconnect ? row.Name + " needs attention. Choose Connect to see what it needs." : "No test uses " + row.Name + ", so there is none to end.");
+            Allow(make, made != null ? "Only one VM is created at a time. Wait until " + made.Name + " is ready." : known && now.Current ? "" : wait);
+            Allow(details, known ? "" : wait);
             // While Linux is read, its part may be written.
-            uninstall.Enabled = known && still;
+            Allow(uninstall, !known ? wait : made != null ? "Wait until " + made.Name + " is ready, or stop creating it." : side == null ? "Linux is still being read." : "");
             linux.Visible = side != null && side.Title.Length != 0;
             adapter.Text = !known ? "" : now.Adapter + "\n" + (side == null ? "Looking at Linux\u2026" : side.Text);
             Enabled = child == null && !asking;

@@ -246,7 +246,15 @@ namespace WindowsToVm
             Show(title, reason, Choice("Try again", again), Choice("Close", Close));
         }
 
-        internal static void Prepare() { SetProcessDPIAware(); Application.EnableVisualStyles(); }
+        // Without the first line Windows Forms keeps its rules from before 2017 for this program. In a
+        // high contrast theme it then paints a button that Enter presses, or that has the keyboard or
+        // the mouse, in the light colour of Windows, but leaves its words white.
+        internal static void Prepare()
+        {
+            AppContext.SetSwitch("Switch.UseLegacyAccessibilityFeatures", false);
+            SetProcessDPIAware();
+            Application.EnableVisualStyles();
+        }
 
         internal static void Refuse(string title, string reason) { MessageBox.Show(reason, title, MessageBoxButtons.OK, MessageBoxIcon.Information); }
 

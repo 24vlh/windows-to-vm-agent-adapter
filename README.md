@@ -12,7 +12,7 @@ An agent that tests on your own desktop takes over your mouse, opens windows ove
 
 - **You choose the VMs.** Agents reach only those that you connected, and never see a password.
 - **Any number of agents and VMs.** All sessions stand in one waiting line. Who asks first gets a VM first, and nobody can pass.
-- **A VM at the press of a button.** The program makes one from Microsoft's Windows 11 file in about 20 minutes. Windows in it is quiet: no updates during a test, no welcome pages, no offers, no pop-ups.
+- **A VM at the press of a button.** The program creates one from Microsoft's Windows 11 file in about 20 minutes. Windows in it is quiet: no updates during a test, no welcome pages, no offers, no pop-ups.
 - **Made for agents.** They click a control by its name, read the text of a window, copy files and folders, run installers and carry out a whole test plan in one call.
 
 ## What you need
@@ -24,7 +24,7 @@ An agent that tests on your own desktop takes over your mouse, opens windows ove
 
 ## Get it
 
-Version 1.1.0 is out. The [changelog](CHANGELOG.md) says what is new.
+Version 1.1.1 is out. The [changelog](CHANGELOG.md) says what is new.
 
 1. Download **[WindowsToVmAgentAdapter.msi](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest/download/WindowsToVmAgentAdapter.msi)** and double-click it.
 2. The file has no paid certificate, so Windows does not know it and asks. Choose **More info**, then **Run anyway**. To see first that the download is right, open PowerShell in your download folder, run `Get-FileHash WindowsToVmAgentAdapter.msi` and compare the answer with `SHA256SUMS.txt` of the [same release](https://github.com/24vlh/windows-to-vm-agent-adapter/releases/latest). Capital and small letters mean the same.
@@ -38,13 +38,13 @@ Codex and Claude Code in WSL are connected by themselves. Every other agent, and
 
 | Button | What it does |
 | --- | --- |
-| **Create new VM** | Makes a VM in Hyper-V, installs Windows 11 in it and opens it for agents. |
+| **Create new VM** | Creates a VM in Hyper-V, installs Windows 11 in it and opens it for agents. |
 | **Connect…** | Opens a VM that you already have for agents. |
 | **Disconnect…** | Takes a VM away from all agents and deletes its saved password. The VM stays in Hyper-V. |
 | **Choose checkpoint…** | Chooses the saved state of Windows that every test in this VM starts from. |
 | **End test…** | Ends the test of a session that is gone, so that others can use the VM. You can save the files of its test first. |
 | **Queue…** | Shows which session uses each VM and who waits for it. |
-| **Stop creating…** | Stops a VM that is being made and removes it again. |
+| **Stop creating…** | Stops creating a VM and removes it again. |
 | **Details…** | Shows what is installed and which agents were found, looks for a newer version and opens the log. |
 
 ## What do you want to do?
@@ -56,8 +56,8 @@ The [guide](docs/Guide.md) says each step and where you do it.
 | Set up a computer that has no test VM yet | [First setup](docs/Guide.md#first-setup) |
 | Use the test VMs with an agent that the program did not connect | [Connect another agent](docs/Guide.md#connect-another-agent) |
 | Install a new version of the adapter | [Update](docs/Guide.md#update) |
-| Have one more test VM made for you | [Create a new VM](docs/Guide.md#create-a-new-vm) |
-| Add a VM that you made, or take one away | [Connect or disconnect a VM](docs/Guide.md#connect-or-disconnect-a-vm) |
+| Have one more test VM created for you | [Create a new VM](docs/Guide.md#create-a-new-vm) |
+| Add a VM that you created, or take one away | [Connect or disconnect a VM](docs/Guide.md#connect-or-disconnect-a-vm) |
 | Start the tests of a VM from another checkpoint | [Choose another checkpoint](docs/Guide.md#choose-another-checkpoint) |
 | See which session uses a VM and who waits for it | [See who uses which VM](docs/Guide.md#see-who-uses-which-vm) |
 | Ask an agent for a test | [Ask for a test](docs/Guide.md#ask-for-a-test) |

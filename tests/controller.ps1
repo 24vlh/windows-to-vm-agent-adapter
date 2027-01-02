@@ -27,7 +27,7 @@ namespace WindowsToVm {
     }
 }
 '@
-Add-Type -Path "$PSScriptRoot/../windows/Settings.cs", "$PSScriptRoot/../windows/NewMachine.cs"
+Add-Type -Path "$PSScriptRoot/../windows/Settings.cs", "$PSScriptRoot/../windows/HostMemory.cs", "$PSScriptRoot/../windows/NewMachine.cs"
 
 $ownerA = [guid]::NewGuid().ToString()
 $ownerB = [guid]::NewGuid().ToString()

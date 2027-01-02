@@ -91,6 +91,16 @@ function Get-Main($Form) {
         List = $list; Listed = & $seen 'list'; Buttons = $buttons -join ', '
     }
 }
+# What every button says that is off: its name and the reason.
+function Get-Reasons($Form) {
+    $state = [Windows.Forms.Control].GetMethod('GetState', $hidden, $null, [type[]]@([int]), $null); $tips = Get-Hidden $Form 'tips'
+    @(foreach ($name in 'make','connect','disconnect','points','free','stop','details','uninstall') {
+        $button = Get-Hidden $Form $name
+        if (-not [bool]$state.Invoke($button, @(2)) -or [bool]$state.Invoke($button, @(4))) { continue }
+        if ($button.AccessibleDescription -ceq $button.Tag -or $tips.GetToolTip($button) -cne $button.AccessibleDescription) { throw "FAIL $name is off and does not say why" }
+        "$($button.Text.TrimEnd([char]0x2026)): $($button.AccessibleDescription)"
+    }) -join ' | '
+}
 function Select-Vm($Form, [string] $Name) { foreach ($item in (Get-Hidden $Form 'list').Items) { if ($item.Text -eq $Name) { $item.Selected = $true } } }
 function New-Main($Overview, $Linux) {
     $form = New-Window 'MainWindow' @($false, '')
@@ -103,6 +113,10 @@ function New-Main($Overview, $Linux) {
 function Hear($Form, [string[]] $Line) { $null = $Form.GetType().GetMethod('Heard', $hidden).Invoke($Form, [object[]]@(, $Line)) }
 
 try {
+    # A check cannot switch the PC to high contrast. Windows Forms writes dark words on its light
+    # default button there only when the program has asked for its newer rules.
+    Assert ([Windows.Forms.Form].Assembly.GetType('System.AccessibilityImprovements', $true).GetProperty('Level1', $hidden).GetValue($null, $null)) 'a high contrast theme gets words that fit its buttons'
+
     # ---- The main window ----
     $linux = New-Linux 'Codex and Claude Code are connected in Ubuntu.'
     $used = @((New-Vm 'WORK-VM' @{ state = 'Running'; reserved = $true; agent = 'Claude Code'; since = '2026-12-30 20:21'; session = 'aaaaaaaa-0000-4000-8000-000000000001' }), (New-Vm 'WORK-VM-2' @{ state = 'Running'; reserved = $true; agent = 'Codex'; since = '2026-12-29 19:00'; session = 'bbbbbbbb-0000-4000-8000-000000000002' }))
@@ -169,7 +183,7 @@ try {
     $null = $image.GetType('WindowsToVm.LinuxPart', $true).GetMethod('Name', $hidden).Invoke($null, @($called, $asked)); $env:CODEX_HOME = ''
     Assert ($called.Count -eq 1 -and $called['cccccccc-0000-4000-8000-000000000003'] -ceq 'Library') 'the newest name of a session in Codex in Windows counts'
 
-    # A VM is being made in the approved window.
+    # A VM is being created in the approved window.
     Invoke-Hidden $form 'Take' @((Read-Overview $all $mine 14.3))
     Hear $form 'making','WORK-VM-4','4'; Hear $form 'now','Copying Windows 11 Pro to the new VM, 45 %'
     Set-Hidden $form 'since' ([datetime]::Now.AddMinutes(-3.5)); Invoke-Hidden $form 'Progress' @()
@@ -214,18 +228,35 @@ try {
 
     # The line above the list, when the memory is short. WORK-VM has its memory already.
     $short = @((New-Vm 'WORK-VM' @{ state = 'Running'; reserved = $true; agent = 'Codex'; since = '2026-12-30 20:21' }), (New-Vm 'WORK-VM-2' @{}), (New-Vm 'WORK-VM-3' @{}))
-    foreach ($case in @(8, 'This PC has 8 GB of free memory, enough for the 3 VMs that agents can use.'), @(7.9, 'Agents can use 3 of your VMs. This PC has 7.9 GB of free memory, enough for only 1 more.'), @(3, 'Agents can use 3 of your VMs. This PC has 3 GB of free memory, not enough to start another one.')) {
+    foreach ($case in @(9, 'This PC has 9 GB of free memory, enough for the 3 VMs that agents can use.'), @(8, 'Agents can use 3 of your VMs. This PC has 8 GB of free memory and keeps 1 GB for Windows, enough for only 1 more.'), @(7.9, 'Agents can use 3 of your VMs. This PC has 7.9 GB of free memory and keeps 1 GB for Windows, enough for only 1 more.'),
+                       @(4.9, 'Agents can use 3 of your VMs. This PC has 4.9 GB of free memory and keeps 1 GB for Windows, not enough to start another one.'), @(3, 'Agents can use 3 of your VMs. This PC has 3 GB of free memory and keeps 1 GB for Windows, not enough to start another one.')) {
         $form = New-Main (Read-Overview $short $mine $case[0]) $linux; $said = (Get-Main $form).Status
         if ($case[0] -eq 3) { Save-Page $form '6-main-short' }
         $form.Dispose(); Assert ($said -ceq $case[1]) "with $($case[0]) GB the line says what fits ($said)"
     }
 
+    # A button that is off says why, in the words of this VM.
+    $form = New-Main (Read-Overview $all) $linux
+    $said = foreach ($name in 'WORK-VM', 'WORK-VM-3', 'Office') { Select-Vm $form $name; Get-Reasons $form }
+    Assert ($said[0] -ceq 'Connect: WORK-VM is connected already. | Disconnect: A test uses WORK-VM. You can disconnect it afterwards. | Choose checkpoint: A test uses WORK-VM. You can choose another checkpoint afterwards.') "in use ($($said[0]))"
+    Assert ($said[1] -ceq 'Connect: WORK-VM-3 is connected already. | End test: No test uses WORK-VM-3, so there is none to end.') "free ($($said[1]))"
+    Assert ($said[2] -ceq 'Disconnect: Office is not connected. There is nothing to take away from agents. | Choose checkpoint: Office is not connected. You choose its checkpoint when you connect it. | End test: No test uses Office, so there is none to end.') "not for tests ($($said[2]))"
+    (Get-Hidden $form 'list').SelectedItems.Clear(); Invoke-Hidden $form 'Follow' @()
+    Assert ((Get-Reasons $form) -ceq (@('Connect', 'Disconnect', 'Choose checkpoint', 'End test' | ForEach-Object { "${_}: Choose a VM in the list first." }) -join ' | ')) "nothing is chosen ($(Get-Reasons $form))"
+    Select-Vm $form 'WORK-VM-3'; Hear $form 'making','WORK-VM-4','4'
+    Assert ((Get-Reasons $form) -ceq 'Create new VM: Only one VM is created at a time. Wait until WORK-VM-4 is ready. | Uninstall: Wait until WORK-VM-4 is ready, or stop creating it.') "while one is created ($(Get-Reasons $form))"
+    Set-Hidden $form 'stopping' $true; Invoke-Hidden $form 'Follow' @()
+    Assert ((Get-Reasons $form) -match 'Stop creating: It is being removed already\.') "and while it is removed ($(Get-Reasons $form))"
+    $form.Dispose()
+
     # What can be wrong with a VM.
     $odd = @((New-Vm 'Renamed' @{ problem = 'x'; problemCode = 'vm_changed' }), (New-Vm 'Broken' @{ problem = 'x'; problemCode = 'checks_failed' }), (New-Vm 'Linux' @{ wslCheckpoint = $true }), (New-Vm 'Busy' @{ state = 'Running' }),
              @{ vm = 'Gone'; id = [guid]::NewGuid().ToString(); connected = $true; problem = 'x'; problemCode = 'vm_lookup_failed' })
     $form = New-Main (Read-Overview $odd $mine 7.5) $linux
-    $said = foreach ($one in $odd) { Select-Vm $form $one.vm; $main = Get-Main $form; "$(@($main.Rows -match "^$($one.vm)")[0]) > $(($main.Buttons -split ', ')[1..2] -join ', ')" }
+    $said = foreach ($one in $odd) { Select-Vm $form $one.vm; $main = Get-Main $form; $why = Get-Reasons $form; "$(@($main.Rows -match "^$($one.vm)")[0]) > $(($main.Buttons -split ', ')[1..2] -join ', ')" }
     Assert (($said -join '; ') -ceq 'Renamed | Yes | Needs attention |  | 4 GB > Connect, Disconnect; Broken | Yes | Needs attention |  | 4 GB > Connect, Disconnect; Linux | Yes | Free |  | 4 GB > Connect (off), Disconnect; Busy | Yes | On |  | 4 GB > Connect (off), Disconnect; Gone | Yes | Deleted in Hyper-V |  |  > Connect (off), Disconnect') "each has its own way out ($($said -join '; '))"
+    Assert ($why -ceq 'Connect: Gone is not on this PC anymore. | Choose checkpoint: Gone is not on this PC anymore. | End test: Gone is not on this PC anymore.') "a deleted one says so ($why)"
+    Select-Vm $form 'Broken'; Assert ((Get-Reasons $form) -ceq 'End test: Broken needs attention. Choose Connect to see what it needs.') "one with a problem too ($(Get-Reasons $form))"
     Assert ($main.Status -ceq 'This PC has 7.5 GB of free memory, enough for the 2 VMs that agents can use.') "and only good ones count ($($main.Status))"
     Save-Page $form '6-main-problems'
     Set-Hidden $form 'side' (New-Linux 'Ubuntu needs attention.' 'Ubuntu needs attention'); Invoke-Hidden $form 'Follow' @()
@@ -238,6 +269,7 @@ try {
     Invoke-Hidden $form 'Take' @((Read-Overview $odd '99.0.0'))
     $main = Get-Main $form
     Assert ($main.Buttons -match '^Create new VM \(off\), Connect \(off\), Disconnect \(off\), Choose checkpoint \(off\), End test \(off\), Queue, Details, Uninstall, Connect agents, Close' -and $main.Adapter -match 'Version 99\.0\.0 is installed and running\. This window is from version .* open it again') 'a window that stayed open through an update changes nothing'
+    Assert ((Get-Reasons $form) -match '^Create new VM: This window is from another version\. Close it and open it again\. \| Connect: This window') "and says why ($(Get-Reasons $form))"
     $form.Dispose()
 
     # A PC without a VM.
@@ -252,7 +284,7 @@ try {
     $browser.SetValue($null, $usual)
     Assert ($opened.Count -eq 2 -and @($opened | Where-Object { $_ -cne 'https://www.microsoft.com/en-us/software-download/windows11' }).Count -eq 0 -and $link.Text.Substring($link.LinkArea.Start, $link.LinkArea.Length) -ceq 'here') "the link and the approved window open the page of Microsoft ($($opened -join ', '))"
     # What a button does is said for the mouse and for a screen reader.
-    $mute = @(Get-All $form | Where-Object { $_ -is [Windows.Forms.Button] -and $_.Text -ne 'Close' -and ($_.AccessibleDescription.Length -lt 20 -or (Get-Hidden $form 'tips').GetToolTip($_) -cne $_.AccessibleDescription) })
+    $mute = @(Get-All $form | Where-Object { $_ -is [Windows.Forms.Button] -and $_.Text -ne 'Close' -and ($_.AccessibleDescription.Length -lt 20 -or ($_.Enabled -and $_.AccessibleDescription -cne $_.Tag) -or (Get-Hidden $form 'tips').GetToolTip($_) -cne $_.AccessibleDescription) })
     Assert ($mute.Count -eq 0) "every button explains itself ($(@($mute | ForEach-Object Text) -join ', '))"
     Hear $form 'making','WORK-VM','4'
     $main = Get-Main $form
@@ -352,7 +384,7 @@ try {
     Press (Get-Page $form) 'Repair'; Assert (Get-Hidden $form 'Repair') 'and a repair starts there'
     $form.Dispose()
     $form = New-Window 'DetailsWindow' @($details.Invoke($null, [object[]]@((Read-Overview @()), $null, 'Running')), $false)
-    Assert ((Get-Page $form).Text -match 'Connected VMs\nNone' -and (Get-Names (Get-Page $form)) -eq 'Open the log, Close') 'while a VM is made nothing is repaired'
+    Assert ((Get-Page $form).Text -match 'Connected VMs\nNone' -and (Get-Names (Get-Page $form)) -eq 'Open the log, Close') 'while a VM is created nothing is repaired'
     $form.Dispose()
 
     # ---- A second click while Windows starts the approved window ----
@@ -591,10 +623,10 @@ try {
     $form.GetType().GetField('working', $hidden).SetValue($form, $true)
     $show = $form.GetType().BaseType.GetMethods($hidden) | Where-Object { $_.Name -eq 'Show' -and $_.GetParameters().Count -eq 3 }
     $none = [Array]::CreateInstance([Collections.Generic.KeyValuePair[string,Action]], 0)
-    $null = $show.Invoke($form, [object[]]@('Making WORK-VM-4', "Copying Windows 11 Pro to the new VM, 45 %$([char]0x2026)`n`nKeep this window open. You can minimize it.", $none))
+    $null = $show.Invoke($form, [object[]]@('Creating WORK-VM-4', "Copying Windows 11 Pro to the new VM, 45 %$([char]0x2026)`n`nKeep this window open. You can minimize it.", $none))
     $form.GetType().BaseType.GetField('clock', $hidden).GetValue($form).Text = '3 minutes'
-    Save-Page $form '4-making'
-    Assert $form.MinimizeBox 'the window can be minimized while a VM is made'
+    Save-Page $form '4-creating'
+    Assert $form.MinimizeBox 'the window can be minimized while a VM is created'
     $form.GetType().GetField('working', $hidden).SetValue($form, $false)
     $form.Dispose()
 

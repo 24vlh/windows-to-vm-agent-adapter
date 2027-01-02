@@ -572,7 +572,7 @@ namespace WindowsToVm
                     : Waiting(one).Length != 0 ? "off." + Waiting(one) : "free.";
                 text.Add(one["vm"] + ": " + use + (one.ContainsKey("memoryGB") ? " Memory: " + one["memoryGB"] + " GB." : "") + (Flag(one, "wslCheckpoint") ? " Has a clean state with Linux." : ""));
             }
-            text.Add("Free memory on the PC: " + list["freeMemoryGB"] + " GB. All VMs that you start need their memory at the same time.");
+            text.Add("Free memory on the PC: " + list["freeMemoryGB"] + " GB. All VMs that you start need their memory at the same time, and " + HostMemory.Kept + " GB stays for Windows on the PC.");
             if (connected > 1) text.Add("begin without a name takes a free one. For several at once, pass the names of free ones in vms.");
             return new Answer { Text = String.Join("\n", text.ToArray()) };
         }
@@ -655,13 +655,13 @@ namespace WindowsToVm
 
         // Reserves a free VM for a begin that names none. It is off and nobody has it or
         // waits for it. Hyper-V can free more memory than the PC shows, so large: also one
-        // that needs more, for when nothing else is left.
+        // that does not fit, for when nothing else is left.
         static Reply Take(Session session, bool linux, Dictionary<string, object> list, bool large)
         {
             double memory = Convert.ToDouble(list["freeMemoryGB"]);
             var free = Usable((IEnumerable)list["machines"], linux).Where(one => one.Value == 0 && Text(one.Key, "state") == "Off" && !Flag(one.Key, "inProgress"))
                 .Select(one => new { Name = Text(one.Key, "vm"), Needs = Convert.ToDouble(one.Key["memoryGB"]) })
-                .Where(one => one.Needs <= memory || large).OrderBy(one => one.Needs <= memory ? 0 : one.Needs).ToList();
+                .Where(one => HostMemory.Fits(memory, one.Needs) || large).OrderBy(one => HostMemory.Fits(memory, one.Needs) ? 0 : one.Needs).ToList();
             foreach (var one in free)
             {
                 // Another begin of this session can be on its way into this one.
@@ -699,7 +699,7 @@ namespace WindowsToVm
         }
 
         // For a begin without a name on a PC with several VMs: a free one, or else the
-        // shortest line, or else one that needs more memory than is free. It never picks a
+        // shortest line, or else one that does not fit into the free memory. It never picks a
         // VM in which the user may be working. The service itself never picks any.
         static void Choose(Session session, bool linux, ToolException asked)
         {
@@ -708,7 +708,7 @@ namespace WindowsToVm
             if (Take(session, linux, list, false) != null) return;
             double memory = Convert.ToDouble(list["freeMemoryGB"]);
             var all = Usable((IEnumerable)list["machines"], linux).ToList();
-            var line = all.Where(one => !Idle(one.Key) && (one.Value != 0 || Convert.ToDouble(one.Key["memoryGB"]) <= memory)).OrderBy(one => Math.Max(1, one.Value)).ToList();
+            var line = all.Where(one => !Idle(one.Key) && (one.Value != 0 || HostMemory.Fits(memory, Convert.ToDouble(one.Key["memoryGB"])))).OrderBy(one => Math.Max(1, one.Value)).ToList();
             if (line.Count != 0) { session.Machine = Text(line[0].Key, "vm"); return; }
             if (Take(session, linux, list, true) != null) return;
             string on = String.Join(", ", all.Where(one => Idle(one.Key)).Select(one => Text(one.Key, "vm")).ToArray());

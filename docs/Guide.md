@@ -14,7 +14,7 @@
 | --- | --- |
 | This PC has never had a test VM. | [First setup](#first-setup) |
 | The adapter works and you want the new version. | [Update](#update) |
-| You want one more test VM, made for you. | [Create a new VM](#create-a-new-vm) |
+| You want one more test VM, created for you. | [Create a new VM](#create-a-new-vm) |
 | You have a VM of your own for tests, or want to take one away. | [Connect or disconnect a VM](#connect-or-disconnect-a-vm) |
 | Your agent does not see the test VMs. | [Connect another agent](#connect-another-agent) |
 
@@ -30,7 +30,7 @@ You need Windows 11 Pro, Enterprise or Education, 16 GB of memory and 60 GB of f
 4. **PC** Choose **Install**, then **Yes** when Windows asks. Wait until the window says that the program **is installed** and choose **Open**. From now on you open it from the Start menu.
 5. **PC** On the page **Hyper-V is off**, choose **Turn on Hyper-V**, then **Yes**. Save your work and choose **Restart now**. After you sign in, open **Windows to VM Agent Adapter** from the Start menu. A PC that already has Hyper-V skips this step.
 6. **PC** Choose **Create new VM**, then **Yes**. Fill in the page as [Create a new VM](#create-a-new-vm) says, and choose **Create VM**.
-7. **PC** Wait about 20 minutes, until the window says that the VM **is ready**. The program makes the VM, installs Windows in it and saves its clean state. It shows what it does and for how long.
+7. **PC** Wait about 20 minutes, until the window says that the VM **is ready**. The program creates the VM, installs Windows in it and saves its clean state. It shows what it does and for how long.
 8. **PC** Look at the lines at the bottom of the window. Codex and Claude Code in WSL are connected by themselves. For every other agent, and for each agent in Windows, follow [Connect another agent](#connect-another-agent).
 9. **Agent** Start a new session. Ask: *Open Notepad in the test VM, type hello and show me a picture.*
 
@@ -90,7 +90,7 @@ An agent without MCP can use the [command](Reference.md#the-cvm-command) `cvm` i
 
 ## Create a new VM
 
-The program makes the VM, installs Windows 11 in it and connects it. This takes about 20 minutes, and longer while other VMs work. The other VMs can stay on and in use. You need a Windows 11 file (ISO), which the page lets you download directly from Microsoft, 60 GB of free disk space and 1 GB more free memory than the VM gets at the start, so usually 5 GB.
+The program creates the VM, installs Windows 11 in it and connects it. This takes about 20 minutes, and longer while other VMs work. The other VMs can stay on and in use. You need a Windows 11 file (ISO), which the page lets you download directly from Microsoft, 60 GB of free disk space and 1 GB more free memory than the VM gets at the start, so usually 5 GB.
 
 1. **PC** Open **Windows to VM Agent Adapter** from the Start menu and choose **Create new VM**. Choose **Yes** when Windows asks.
 2. **PC** Check **Windows 11 file**. Without one, choose the link **here** under the field: it opens Microsoft's page for the download. The program suggests a file from your **Downloads**. When it finds several, open the list and choose one. **Choose…** takes a file from any other place. After you choose one, the page says which Windows is in it.
@@ -110,7 +110,7 @@ The program makes the VM, installs Windows 11 in it and connects it. This takes 
 
 **Region.** **As on this PC** gives the VM the formats, the keyboard and the time zone of your PC. **United Kingdom** gives it those of the United Kingdom. A keyboard that you made or installed yourself does not exist in a new Windows. The VM then gets the usual one of the same language, and the page names it. Your dates and your time zone stay. The language of Windows comes with the file.
 
-**What Windows in the new VM is like.** The program sets these before it saves the clean state, so every test starts with them. A VM that you made yourself stays as it is.
+**What Windows in the new VM is like.** The program sets these before it saves the clean state, so every test starts with them. A VM that you created yourself stays as it is.
 
 | In the new VM | How it is |
 | --- | --- |
@@ -131,7 +131,7 @@ The program makes the VM, installs Windows 11 in it and connects it. This takes 
 
 ## Connect or disconnect a VM
 
-Use this to add a VM that you made yourself, to take one away, or after you renamed or deleted one. Each test resets its VM to a clean state. Connect no VM with your own files.
+Use this to add a VM that you created yourself, to take one away, or after you renamed or deleted one. Each test resets its VM to a clean state. Connect no VM with your own files.
 
 The other VMs can stay on and in use. Only the VM that you add must be off. It starts once for the check, so the PC needs free memory for it.
 
@@ -184,7 +184,7 @@ When every VM is in use, the agent gets a place in line and goes on as soon as o
 One session can use several VMs, and several sessions can each use their own. Each VM belongs to one session at a time.
 
 1. **Agent** Say how many VMs the test needs, or name them. For example: *Test the new build in all three VMs at the same time. Split the checks between them.*
-2. **PC** Every VM needs its own memory while it is on. Three VMs that start with 4 GB need 12 GB, and more when their tests need it. An agent sees how much memory your PC has free.
+2. **PC** Every VM needs its own memory while it is on. Three VMs that start with 4 GB need 12 GB, and more when their tests need it. Keep 1 GB free beside them, because Windows on your PC works on. The line above the list counts that for you. An agent sees how much memory your PC has free.
 
 ## Watch a test
 
@@ -222,13 +222,13 @@ The adapter uses it from the next test on. To give it another name, type that na
 
 ## Update Windows in the VM
 
-A VM that the adapter made never updates by itself. In every other VM the adapter pauses the updates for a week when a test begins, so that Windows does not restart in the middle of it. The next test starts from the clean state and begins again with the same old Windows. So renew the clean state from time to time.
+A VM that the adapter created never updates by itself. In every other VM the adapter pauses the updates for a week when a test begins, so that Windows does not restart in the middle of it. The next test starts from the clean state and begins again with the same old Windows. So renew the clean state from time to time.
 
 The steps use the VM **WORK-VM** and its checkpoint **AgentWork** as the example. Do the same in each test VM.
 
 1. **PC** Check that no test is running. Open **Hyper-V Manager** and click the name of your PC on the left. Click **WORK-VM** in the list. Right-click the checkpoint **AgentWork** and choose **Apply**. Choose **Apply** again when it asks.
 2. **PC** Right-click the VM and choose **Start**. Double-click it to open its window.
-3. **VM** Open **Settings**, then **Windows Update**, and choose **Check for updates**. Install everything. Restart until nothing is left. In a VM that the adapter made, also open Edge, choose **Settings and more**, **Help and feedback**, **About Microsoft Edge**. Wait until Edge asks for a restart and choose **Restart**. Close the page with news that it may open.
+3. **VM** Open **Settings**, then **Windows Update**, and choose **Check for updates**. Install everything. Restart until nothing is left. In a VM that the adapter created, also open Edge, choose **Settings and more**, **Help and feedback**, **About Microsoft Edge**. Wait until Edge asks for a restart and choose **Restart**. Close the page with news that it may open.
 4. **VM** Close all apps. Choose **Start**, **Power**, **Shut down**.
 5. **PC** In Hyper-V Manager, right-click the VM and choose **Checkpoint**. Right-click the new checkpoint, choose **Rename** and type the same name again, here **AgentWork**. The newest one with this name counts. A saved state with WSL belongs to the old one, so make it again if you need it.
 
@@ -239,7 +239,7 @@ The adapter uses the new clean state from the next test on. You need not open th
 Use this when something does not work, or to see what is installed.
 
 1. **PC** Open **Windows to VM Agent Adapter** from the Start menu and choose **Details…**. The page shows the version, the Windows service, the program folder, your Linux, every agent that was found there, how many VMs are connected, and the page of the project.
-2. **PC** Choose **Repair…**, then **Yes** when Windows asks. It restores what is missing or damaged. Your VMs stay connected. While a VM is being made, a repair has to wait.
+2. **PC** Choose **Repair…**, then **Yes** when Windows asks. It restores what is missing or damaged. Your VMs stay connected. While a VM is being created, a repair has to wait.
 3. **PC** **Open the log** shows what the windows of the program said.
 
 When the service does not answer, the program offers **Repair…** as soon as you open it. When the program itself does not open, open the downloaded file of the same version again and choose **Repair** there.
@@ -256,10 +256,10 @@ The tools in your Linux go too. An entry that you made yourself for another agen
 
 | What | Where |
 | --- | --- |
-| The test VMs | **PC** Hyper-V Manager, in the list **Virtual Machines**. A VM that the adapter made has the name that you chose. |
+| The test VMs | **PC** Hyper-V Manager, in the list **Virtual Machines**. A VM that the adapter created has the name that you chose. |
 | Its clean states | **PC** Hyper-V Manager, in the list **Checkpoints**, under the names that you chose: **AgentWork** and **AgentWork-WSL** unless you changed them. |
-| The account in a test VM | **VM** The name and the password that you chose. In a VM that the adapter made, the name is **Agent** unless you changed it. |
-| The files of a VM that the adapter made | **PC** The folder that you chose, in a folder with the name of the VM. |
+| The account in a test VM | **VM** The name and the password that you chose. In a VM that the adapter created, the name is **Agent** unless you changed it. |
+| The files of a VM that the adapter created | **PC** The folder that you chose, in a folder with the name of the VM. |
 | What the program said | **PC** The file `WindowsToVmAgentAdapter.log` in the folder `%TEMP%`. It holds the pages of the last runs, never a password. |
 | What Windows did during an installation | **PC** The newest file `MSI….LOG` in the folder `%TEMP%`. |
 | The Windows part | **PC** `C:\Program Files\Windows to VM Agent Adapter`. Windows starts it by itself as the service **WindowsToVmAgentAdapter**. The folder **Setup** in it holds the package for a repair, so you need not keep the download. After an update a file such as `cvm.before-1.0.1.exe` stays for the sessions that were open. The next update removes it. |

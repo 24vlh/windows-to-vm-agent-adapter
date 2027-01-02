@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.1
+
+**What is new**
+
+- A button that cannot be used now says why, when the mouse rests on it: "No test uses WORK-VM-2, so there is none to end." **Create new VM** does this too.
+- The line about memory keeps 1 GB for Windows. With 8 GB free, one VM of 4 GB can start and not two. Creating a VM always counted like this, and an agent that names no VM now does too.
+- In high contrast the button that Enter presses has dark words on its light colour. They were white and hard to read.
+- The guide and the README say "create" wherever a new VM is meant.
+
+**How it was tested**
+
+- On GitHub, for exactly this source: all checks on Windows and Linux. New ones hold the reason of every button that is off, and the line about memory from 9 GB down to 3 GB.
+- In a real VM beside 1.1.0, with a mouse, in the normal look and in high contrast: every button that is off says why. Each window was photographed in both looks and compared with 1.1.0.
+- Measured on a PC with Windows 11: starting a VM of 4 GB takes 4.24 GB. So 1 GB covers what Hyper-V adds and leaves room for Windows.
+
 ## 1.1.0
 
 **What is new**
